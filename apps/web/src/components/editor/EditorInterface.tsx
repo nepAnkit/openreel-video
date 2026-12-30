@@ -102,6 +102,7 @@ const COMPACT_TIMELINE_VH = 80;
 
 // The reference rail has 52 px of content plus its 1 px separator.
 const RAIL_WIDTH = 53;
+const EASY_RAIL_WIDTH = 76;
 
 const MIN_STAGE_W = 380;
 const RESIZE_HANDLE = 1;
@@ -174,6 +175,7 @@ export const EditorInterface: React.FC = () => {
   const phone = usePhoneEditor();
   const uiMode = useEditorWorkspaceStore((s) => s.uiMode);
   const easy = uiMode === "easy";
+  const railWidth = easy ? EASY_RAIL_WIDTH : RAIL_WIDTH;
   const tourRequested = useTourHostRequested();
   const tourHostWanted = tourRequested || (typeof window !== "undefined" && window.openreel?.platform !== "desktop");
   const [compactPanel, setCompactPanel] = useState<"timeline" | "media" | "inspector" | "chat">("timeline");
@@ -453,13 +455,13 @@ export const EditorInterface: React.FC = () => {
         const maxByStage =
           rect.width - RAIL_WIDTH - inspectorRef.current - 2 * RESIZE_HANDLE - MIN_STAGE_W;
         setMediaWidth(
-          clamp(e.clientX - rect.left - RAIL_WIDTH, MIN_MEDIA_W, Math.min(MAX_MEDIA_W, maxByStage)),
+          clamp(e.clientX - rect.left - railWidth, MIN_MEDIA_W, Math.min(MAX_MEDIA_W, maxByStage)),
         );
         return;
       }
       if (target === "inspector") {
         const maxByStage =
-          rect.width - RAIL_WIDTH - leftWidth - 2 * RESIZE_HANDLE - MIN_STAGE_W;
+          rect.width - railWidth - leftWidth - 2 * RESIZE_HANDLE - MIN_STAGE_W;
         setInspectorWidth(
           clamp(
             rect.right - e.clientX,
@@ -472,12 +474,12 @@ export const EditorInterface: React.FC = () => {
       if (target === "chat") {
         const maxByStage =
           rect.width -
-          RAIL_WIDTH - inspectorRef.current -
+          railWidth - inspectorRef.current -
           2 * RESIZE_HANDLE -
           MIN_STAGE_W;
         setChatWidth(
           clamp(
-            e.clientX - rect.left - RAIL_WIDTH,
+            e.clientX - rect.left - railWidth,
             MIN_CHAT_W,
             Math.min(MAX_CHAT_W, maxByStage),
           ),
@@ -501,7 +503,7 @@ export const EditorInterface: React.FC = () => {
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", onUp);
     };
-  }, [setMediaWidth, setInspectorWidth, setChatWidth, setTimelineVh]);
+  }, [setMediaWidth, setInspectorWidth, setChatWidth, setTimelineVh, railWidth]);
 
   // Reflect resized panel sizes back into CSS variables so child styles
   // (timeline header padding, etc.) can react.
@@ -559,7 +561,7 @@ export const EditorInterface: React.FC = () => {
           : compactPanel === "media" ? "'stage' 'rail' 'media'" : `'stage' '${compactPanel}'`,
       }
     : {
-        gridTemplateColumns: `${RAIL_WIDTH}px ${chatVisible ? chatWidth : mediaWidth}px ${RESIZE_HANDLE}px minmax(0, 1fr) ${RESIZE_HANDLE}px ${inspectorWidth}px`,
+        gridTemplateColumns: `${railWidth}px ${chatVisible ? chatWidth : mediaWidth}px ${RESIZE_HANDLE}px minmax(0, 1fr) ${RESIZE_HANDLE}px ${inspectorWidth}px`,
         gridTemplateRows: `minmax(0, 1fr) ${RESIZE_HANDLE}px ${effectiveTimelineVh}vh`,
         gridTemplateAreas: chatVisible
           ? "'rail chat mh stage ih inspector' 'th th th th th th' 'timeline timeline timeline timeline timeline timeline'"
