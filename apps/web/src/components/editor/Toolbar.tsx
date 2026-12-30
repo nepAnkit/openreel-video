@@ -31,6 +31,7 @@ import { HistoryPanel } from "./inspector/HistoryPanel";
 import { ProjectSwitcher } from "./ProjectSwitcher";
 import { CollaboratorAvatars } from "./CollaboratorAvatars";
 import { connectionOf, useCollabStore } from "../../services/collab/collab-store";
+import { OPENREEL_CLOUD_URL } from "../../config/api-endpoints";
 import { useSettingsStore } from "../../stores/settings-store";
 import { toast } from "../../stores/notification-store";
 import { useAnalytics, AnalyticsEvents } from "../../hooks/useAnalytics";
@@ -68,6 +69,9 @@ export const Toolbar: React.FC = () => {
     else useUIStore.getState().openModal("export");
   }, []);
   const aiMode = useUIStore((s) => s.panels.agentChat?.visible ?? false);
+  const uiMode = useEditorWorkspaceStore((s) => s.uiMode);
+  const setUIMode = useEditorWorkspaceStore((s) => s.setUIMode);
+  const easy = uiMode === "easy";
   const [isCompressOpen, setIsCompressOpen] = useState(false);
   // Dialogs are fetched the first time they open and then stay mounted so their close animation still plays.
   const aiConnectionOpen = useEditorWorkspaceStore((s) => s.aiConnectionOpen);
@@ -298,7 +302,12 @@ export const Toolbar: React.FC = () => {
         </Suspense>
       )}
       {phone ? <MobileEditorHeader
-        onAI={() => useUIStore.getState().setPanelVisible("agentChat", true)}
+        showAI={!easy}
+        onAI={() => {
+          const c = useAIConnectionStore.getState();
+          if (!c.model.trim() || (!c.apiKey && c.provider !== "compatible")) useEditorWorkspaceStore.getState().setAIConnectionOpen(true);
+          else useUIStore.getState().setPanelVisible("agentChat", true);
+        }}
         onExport={() => { if (exportState.isExporting) handleCancelExport(); else { if (exportState.error) resetError(); openExportDialog(); } }}
         exportLabel={exportState.isExporting ? `${Math.round(exportState.progress)}%` : exportState.error ? "Retry" : exportState.complete ? "Saved" : "Export"}
         exportDisabled={exportState.complete}
@@ -308,7 +317,7 @@ export const Toolbar: React.FC = () => {
       /> : <><ProjectSwitcher trigger={<ShadcnButton variant="ghost" className="workspace-brand p-0 h-auto" aria-label={t("Project menu")}>
         <img src={`${import.meta.env.BASE_URL}icons/editor-reel.svg`} alt="" />VidEdits
       </ShadcnButton>} />
-      <EditorMenuBar onExport={openExportDialog} onQuickExport={handleQuickExport} onCompress={() => setIsCompressOpen(true)} />
+      {!easy && <EditorMenuBar onExport={openExportDialog} onQuickExport={handleQuickExport} onCompress={() => setIsCompressOpen(true)} />}
       <div className="workspace-project">
         <Input aria-label={t("Project name")} value={projectNameDraft} onChange={(e) => setProjectNameDraft(e.target.value)}
           onBlur={commitProjectName}
@@ -317,20 +326,28 @@ export const Toolbar: React.FC = () => {
         <WorkspaceSaveStatus />
       </div>
       <div className="workspace-actions">
-        <div role="group" aria-label={t("Editing mode")} className="workspace-mode">
-          <ShadcnButton variant="ghost" aria-pressed={!aiMode} onClick={() => useUIStore.getState().setPanelVisible("agentChat", false)}>{t("Manual")}</ShadcnButton>
-          <ShadcnButton variant="ghost" aria-pressed={aiMode} onClick={() => { const c = useAIConnectionStore.getState(); if (!c.model.trim() || (!c.apiKey && c.provider !== "compatible")) useEditorWorkspaceStore.getState().setAIConnectionOpen(true); else useUIStore.getState().setPanelVisible("agentChat", true); }}><EditorHeaderIcon kind="ai" /> {t("AI assist")}</ShadcnButton>
+        <div role="group" aria-label={t("Editor complexity")} className="workspace-mode workspace-complexity-toggle" data-testid="editor-mode-toggle">
+          <ShadcnButton variant="ghost" aria-pressed={easy} onClick={() => setUIMode("easy")}>{t("Easy")}</ShadcnButton>
+          <ShadcnButton variant="ghost" aria-pressed={!easy} onClick={() => setUIMode("advanced")}>{t("Advanced")}</ShadcnButton>
         </div>
+        {!easy && (
+          <div role="group" aria-label={t("Editing mode")} className="workspace-mode">
+            <ShadcnButton variant="ghost" aria-pressed={!aiMode} onClick={() => useUIStore.getState().setPanelVisible("agentChat", false)}>{t("Manual")}</ShadcnButton>
+            <ShadcnButton variant="ghost" aria-pressed={aiMode} onClick={() => { const c = useAIConnectionStore.getState(); if (!c.model.trim() || (!c.apiKey && c.provider !== "compatible")) useEditorWorkspaceStore.getState().setAIConnectionOpen(true); else useUIStore.getState().setPanelVisible("agentChat", true); }}><EditorHeaderIcon kind="ai" /> {t("AI assist")}</ShadcnButton>
+          </div>
+        )}
         <div className="workspace-history">
           <ShadcnButton variant="ghost" size="icon" aria-label={t("Undo")} onClick={() => void useProjectStore.getState().undo()}><EditorHeaderIcon kind="undo" /></ShadcnButton>
           <ShadcnButton variant="ghost" size="icon" aria-label={t("Redo")} onClick={() => void useProjectStore.getState().redo()}><EditorHeaderIcon kind="redo" /></ShadcnButton>
         </div>
-        <ExportQueueButton className="workspace-queue h-7 w-7 text-fg-2" />
+        {!easy && <ExportQueueButton className="workspace-queue h-7 w-7 text-fg-2" />}
         <CollaboratorAvatars compact />
-        <ShadcnButton variant="ghost" className="workspace-collab" data-testid="collab-button" data-connection={collabConnection} aria-label={t("Collaborate")} title={t("Edit this project with other people")} onClick={openCollabDialog}>
-          {collabConnection === "off" ? t("Collaborate") : collabConnection === "live" ? t("Live") : collabConnection === "offline" ? t("Offline") : t("Joining…")}
-        </ShadcnButton>
-        <ShadcnButton variant="secondary" className="workspace-share" title={t("Back up or package this project")} aria-label={t("Project backup")} onClick={() => setIsShareOpen(true)}>{t("Backup")}</ShadcnButton>
+        {(!easy || Boolean(OPENREEL_CLOUD_URL)) && (
+          <ShadcnButton variant="ghost" className="workspace-collab" data-testid="collab-button" data-connection={collabConnection} aria-label={t("Collaborate")} title={t("Edit this project with other people")} onClick={openCollabDialog}>
+            {collabConnection === "off" ? t("Collaborate") : collabConnection === "live" ? t("Live") : collabConnection === "offline" ? t("Offline") : t("Joining…")}
+          </ShadcnButton>
+        )}
+        <ShadcnButton variant="secondary" className="workspace-share" title={t("Back up or package this project")} aria-label={t("Project backup")} onClick={() => setIsShareOpen(true)}>{easy ? t("Save") : t("Backup")}</ShadcnButton>
         {/* Export */}
         {isDesktop ? <DesktopExportButton /> : <EditorExportControl
           state={exportState} disabled={false} onOpen={openExportDialog}

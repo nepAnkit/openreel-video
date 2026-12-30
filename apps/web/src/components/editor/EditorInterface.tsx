@@ -18,6 +18,7 @@ import { useLatch } from "./use-latch";
 import { PanelErrorBoundary } from "../ErrorBoundary";
 import { useTourHostRequested } from "./tour/tour-launch";
 import { useProjectStore, registerSmoothKeyframeRefresh } from "../../stores/project-store";
+import { useEditorWorkspaceStore } from "../../stores/editor-workspace-store";
 import { useUIStore } from "../../stores/ui-store";
 import { useAudioChannelsStore } from "../../stores/audio-channels-store";
 import {
@@ -171,6 +172,8 @@ export const EditorInterface: React.FC = () => {
   const t = useT();
   const compact = useCompactEditor();
   const phone = usePhoneEditor();
+  const uiMode = useEditorWorkspaceStore((s) => s.uiMode);
+  const easy = !phone && uiMode === "easy";
   const tourRequested = useTourHostRequested();
   const tourHostWanted = tourRequested || (typeof window !== "undefined" && window.openreel?.platform !== "desktop");
   const [compactPanel, setCompactPanel] = useState<"timeline" | "media" | "inspector" | "chat">("timeline");
@@ -563,8 +566,9 @@ export const EditorInterface: React.FC = () => {
     <div
       ref={rootRef}
       data-compact-panel={compact ? compactPanel : undefined}
+      data-ui-mode={uiMode}
       data-platform={phone ? /Android/i.test(navigator.userAgent) ? "android" : "ios" : undefined}
-      className={`editor-shell w-full h-full bg-bg text-fg overflow-hidden font-sans select-none relative z-20 flex flex-col ${compact ? "editor-compact" : ""} ${phone ? "editor-phone" : ""}`}
+      className={`editor-shell w-full h-full bg-bg text-fg overflow-hidden font-sans select-none relative z-20 flex flex-col ${compact ? "editor-compact" : ""} ${phone ? "editor-phone" : ""} ${easy ? "editor-easy" : "editor-advanced"}`}
     >
       <Toolbar />
       <ProjectLockBanner />

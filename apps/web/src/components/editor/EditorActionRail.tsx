@@ -29,6 +29,15 @@ import {
 } from "../../stores/editor-workspace-store";
 import { useT } from "@openreel/i18n/react";
 
+const easyTools = [
+  ["media", "Media", Film],
+  ["audio", "Audio", Music2],
+  ["text", "Text", Type],
+  ["effects", "Effects", Pencil],
+  ["transitions", "Transitions", PanelsTopLeft],
+  ["graphics", "Graphics", Shapes],
+] as const;
+
 const tools = [
   ["media", "Media", Film],
   ["audio", "Audio", Music2],
@@ -49,7 +58,10 @@ export function EditorActionRail() {
   const t = useT();
   const section = useEditorWorkspaceStore((s) => s.section);
   const setSection = useEditorWorkspaceStore((s) => s.setSection);
+  const uiMode = useEditorWorkspaceStore((s) => s.uiMode);
+  const setUIMode = useEditorWorkspaceStore((s) => s.setUIMode);
   const chatVisible = useUIStore((s) => s.panels.agentChat?.visible ?? false);
+  const easy = uiMode === "easy";
   const choose = (value: AssetSection) => {
     setSection(value);
     useUIStore.getState().setPanelVisible("agentChat", false);
@@ -59,18 +71,20 @@ export function EditorActionRail() {
     active: boolean,
     onClick: () => void,
     icon: React.ReactNode,
+    shortLabel?: string,
   ) => (
     <Tooltip key={label}>
       <TooltipTrigger asChild>
         <Button
           variant="ghost"
-          size="icon"
+          size={easy ? "default" : "icon"}
           aria-label={t(label)}
           aria-pressed={active}
-          className={`workspace-rail-button ${active ? "is-active" : ""}`}
+          className={`workspace-rail-button ${easy ? "is-labeled" : ""} ${active ? "is-active" : ""}`}
           onClick={onClick}
         >
           {icon}
+          {easy && <span className="workspace-rail-label">{t(shortLabel ?? label)}</span>}
         </Button>
       </TooltipTrigger>
       <TooltipContent side="right">{t(label)}</TooltipContent>
@@ -81,31 +95,40 @@ export function EditorActionRail() {
       <nav
         data-tour="toolbar"
         aria-label={t("Editor tools")}
-        className="workspace-rail"
+        className={`workspace-rail ${easy ? "is-easy" : ""}`}
       >
         <div className="workspace-rail-scroll" data-testid="workspace-rail-scroll">
-        {railButton(
+        {!easy && railButton(
           "AI Editor chat",
           chatVisible,
           () =>
             useUIStore.getState().setPanelVisible("agentChat", !chatVisible),
           <MessageSquare />,
         )}
-        {tools.map(([value, label, Icon]) =>
+        {(easy ? easyTools : tools).map(([value, label, Icon]) =>
           railButton(
             label,
             !chatVisible && section === value,
             () => choose(value),
             <Icon />,
+            label,
           ),
         )}
         </div>
-        {railButton(
-          "Project settings",
-          !chatVisible && section === "settings",
-          () => choose("settings"),
-          <SlidersHorizontal />,
-        )}
+        {easy
+          ? railButton(
+              "Switch to Advanced mode",
+              false,
+              () => setUIMode("advanced"),
+              <SlidersHorizontal />,
+              "Pro",
+            )
+          : railButton(
+              "Project settings",
+              !chatVisible && section === "settings",
+              () => choose("settings"),
+              <SlidersHorizontal />,
+            )}
       </nav>
     </TooltipProvider>
   );

@@ -4468,7 +4468,7 @@ button.workspace-track-badge:hover {
 .workspace-footage-meta strong { font: 600 11.5px Inter, system-ui, sans-serif; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workspace-footage-meta small { font: 400 10px Inter, system-ui, sans-serif; color: var(--fg-muted, #8b919c); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workspace-footage-actions { display: flex; align-items: center; gap: 4px; padding: 6px 8px 8px; margin-top: auto; }
-.workspace-footage-actions > button:first-child { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; background: var(--accent, #34D399); color: #04130c; border-color: transparent; font-weight: 600; }
+.workspace-footage-actions > button:first-child { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; background: var(--accent, #4a9be0); color: #ffffff; border-color: transparent; font-weight: 600; }
 .workspace-footage-actions > button:first-child:hover:not(:disabled) { filter: brightness(1.08); }
 
 /* Recordings panel */
@@ -4482,3 +4482,96 @@ button.workspace-track-badge:hover {
 
 .workspace-stock-grid.is-compact { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .workspace-stock-grid.is-compact > button > span { height: 52px; }
+
+/* ─── VidEdits UI fixes + Easy / Advanced mode ────────────────────────────── */
+
+/* Fix clipped "Search media" input: wrap cleanly into two tidy rows instead of truncating to "Search me". */
+.workspace-media-toolbar {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.workspace-media-toolbar .workspace-search {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+}
+.workspace-media-toolbar > button {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+/* Fix oversized Render button in timeline toolbar & keep ruler header text single-line. */
+[data-testid="render-cache-controls"] button {
+  height: 24px;
+  font-size: 11px;
+  padding: 0 7px;
+  gap: 4px;
+}
+.workspace-timeline-ruler-row > div:first-child {
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.15;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Easy / Advanced top-bar toggle styling */
+.workspace-complexity-toggle button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Labeled left rail in Easy Mode (6 clear beginner tools + Pro switch). */
+.workspace-rail.is-easy {
+  width: 53px;
+  padding: 6px 3px;
+  gap: 4px;
+}
+.workspace-rail-button.is-labeled {
+  width: 46px;
+  height: 46px;
+  padding: 4px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.workspace-rail-button.is-labeled svg {
+  width: 17px;
+  height: 17px;
+}
+.workspace-rail-label {
+  font-size: 9px;
+  line-height: 1.05;
+  font-weight: 500;
+  max-width: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Easy Mode hides intimidating pro-only panels/controls while keeping 100% available in Advanced. */
+.editor-easy [data-testid="render-cache-controls"],
+.editor-easy .workspace-timeline-ruler-row > div:first-child > *,
+.editor-easy button[aria-label="Mask pen tool"],
+.editor-easy button[aria-label="Object mask tool"],
+.editor-easy button[aria-label="Toggle proxies"],
+.editor-easy button[aria-label="New bin"],
+.editor-easy button[aria-label="New bin from selection"],
+.editor-easy button[aria-label="Automate to Sequence"],
+.editor-easy button[aria-label="Smart bins"],
+.editor-easy button[aria-label="Search in column"],
+.editor-easy button[aria-label="New sequence"],
+.editor-easy button[aria-label="Preview options"],
+.editor-easy button[aria-label="Mark in"],
+.editor-easy button[aria-label="Mark out"],
+.editor-easy [role="tablist"][aria-label*="monitor"] > button:nth-child(2),
+.editor-easy .workspace-project-meta {
+  display: none !important;
+}
+.editor-easy .workspace-timeline-empty strong,
+.editor-easy .workspace-timeline-empty {
+  font-size: 13px;
+}

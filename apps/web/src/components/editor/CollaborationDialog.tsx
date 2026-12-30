@@ -200,7 +200,7 @@ export function CollaborationDialog() {
                     {OPENREEL_CLOUD_URL ? (
                       <button type="button" className="text-xs text-fg-2 underline" onClick={() => setAdvanced((v) => !v)}>{advanced ? t("Hide server") : t("Server…")}</button>
                     ) : (
-                      <span className="text-xs text-fg-2">{t("Enter your collaboration server to start a session.")}</span>
+                      <span className="text-xs text-fg-2">{t("No public cloud server is configured. Enter your own collaboration server URL, or use Backup to share project files.")}</span>
                     )}
                     <Button type="button" disabled={busy || !normalizeServer(server || OPENREEL_CLOUD_URL)} onClick={() => void start()}>{t("Start session")}</Button>
                   </div>

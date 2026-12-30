@@ -31,6 +31,27 @@ export type AssetSection =
   | "settings";
 
 export type TargetKind = "video" | "audio";
+export type EditorUIMode = "easy" | "advanced";
+
+const UI_MODE_KEY = "videdits.uiMode";
+const EASY_SECTIONS: ReadonlySet<AssetSection> = new Set([
+  "media",
+  "audio",
+  "text",
+  "effects",
+  "transitions",
+  "graphics",
+  "templates",
+]);
+
+function readInitialUIMode(): EditorUIMode {
+  if (typeof window === "undefined") return "easy";
+  try {
+    const saved = window.localStorage.getItem(UI_MODE_KEY);
+    if (saved === "advanced" || saved === "easy") return saved;
+  } catch { /* ignore */ }
+  return "easy";
+}
 
 /** Shared by the rail, menus and asset browser in both renderer targets. */
 export const useEditorWorkspaceStore = create<{
@@ -84,6 +105,8 @@ export const useEditorWorkspaceStore = create<{
   /** Default length of a J-cut / L-cut made from the context menu, in frames. */
   splitEditFrames: number;
   setSplitEditFrames: (frames: number) => void;
+  uiMode: EditorUIMode;
+  setUIMode: (mode: EditorUIMode) => void;
   transitionDuration: number;
   setTransitionDuration: (seconds: number) => void;
   mobileCaptionsOpen: boolean;
@@ -167,6 +190,16 @@ export const useEditorWorkspaceStore = create<{
   splitEditFrames: 12,
   setSplitEditFrames: (frames) =>
     set({ splitEditFrames: Math.max(1, Math.min(300, Math.round(frames) || 12)) }),
+  uiMode: readInitialUIMode(),
+  setUIMode: (uiMode) => {
+    try {
+      window.localStorage.setItem(UI_MODE_KEY, uiMode);
+    } catch { /* ignore */ }
+    set((state) => ({
+      uiMode,
+      section: uiMode === "easy" && !EASY_SECTIONS.has(state.section) ? "media" : state.section,
+    }));
+  },
   transitionDuration: 0.5,
   setTransitionDuration: (seconds) =>
     set({ transitionDuration: Math.max(1 / 120, Math.min(30, seconds)) }),

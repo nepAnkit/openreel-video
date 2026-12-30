@@ -31,15 +31,6 @@ function setTourState(updates: Partial<TourState>) {
   emitChange();
 }
 
-function readTourCompleted(): boolean {
-  try {
-    return localStorage.getItem(ONBOARDING_KEY) !== null;
-  } catch {
-    // Storage blocked: do not nag, the tour stays reachable from Help.
-    return true;
-  }
-}
-
 function writeTourCompleted(): void {
   try {
     localStorage.setItem(ONBOARDING_KEY, "true");
@@ -54,11 +45,9 @@ function writeTourCompleted(): void {
  * Help > Editor tour. The web build keeps auto-starting it for first-time visitors.
  */
 export function shouldAutoStartTour(): boolean {
-  if (typeof window !== "undefined" && window.openreel?.platform === "desktop") return false;
-  // Tour steps describe the desktop layout; on phone/narrow screens the
-  // labelled bottom toolbar is self-explanatory and the overlay only blocks.
-  if (typeof window !== "undefined" && window.matchMedia("(max-width: 768px)").matches) return false;
-  return !readTourCompleted();
+  // Never block the editor with a modal tour overlay on startup; beginners get
+  // Easy Mode directly, and the guided tour remains available from Help > Editor tour.
+  return false;
 }
 
 export function startTour() {
