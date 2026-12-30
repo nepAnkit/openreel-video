@@ -4,6 +4,7 @@ import { MobileEditorHeader } from "./mobile/MobileEditorHeader";
 import "./mobile/mobile-editor.css";
 import { useAIConnectionStore } from "../../stores/ai-connection-store";
 import { useEditorWorkspaceStore } from "../../stores/editor-workspace-store";
+import { useSourceMonitorStore } from "../../stores/source-monitor-store";
 import { DesktopExportButton } from "../../desktop/editor/DesktopExportButton";
 import { WindowControls } from "../../desktop/shell/WindowControls";
 import { Button as ShadcnButton, Input } from "@openreel/ui";
@@ -327,7 +328,7 @@ export const Toolbar: React.FC = () => {
       </div>
       <div className="workspace-actions">
         <div role="group" aria-label={t("Editor complexity")} className="workspace-mode workspace-complexity-toggle" data-testid="editor-mode-toggle">
-          <ShadcnButton variant="ghost" aria-pressed={easy} onClick={() => setUIMode("easy")}>{t("Easy")}</ShadcnButton>
+          <ShadcnButton variant="ghost" aria-pressed={easy} onClick={() => { setUIMode("easy"); useSourceMonitorStore.getState().setTab("program"); }}>{t("Easy")}</ShadcnButton>
           <ShadcnButton variant="ghost" aria-pressed={!easy} onClick={() => setUIMode("advanced")}>{t("Advanced")}</ShadcnButton>
         </div>
         {!easy && (

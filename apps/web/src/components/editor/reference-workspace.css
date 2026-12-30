@@ -4509,10 +4509,14 @@ button.workspace-track-badge:hover {
 }
 .workspace-timeline-ruler-row > div:first-child {
   overflow: hidden;
-  font-size: 10px;
+  font-size: 9.5px;
   line-height: 1.15;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.workspace-timeline-ruler-row > div:first-child * {
+  white-space: nowrap;
+  font-size: 9.5px;
 }
 
 /* Easy / Advanced top-bar toggle styling */
@@ -4524,29 +4528,29 @@ button.workspace-track-badge:hover {
 
 /* Labeled left rail in Easy Mode (6 clear beginner tools + Pro switch). */
 .workspace-rail.is-easy {
-  width: 53px;
-  padding: 6px 3px;
+  width: 68px;
+  padding: 6px 4px;
   gap: 4px;
 }
 .workspace-rail-button.is-labeled {
-  width: 46px;
-  height: 46px;
+  width: 60px;
+  height: 48px;
   padding: 4px 2px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
 }
 .workspace-rail-button.is-labeled svg {
   width: 17px;
   height: 17px;
 }
 .workspace-rail-label {
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.05;
   font-weight: 500;
-  max-width: 44px;
+  max-width: 58px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4567,7 +4571,7 @@ button.workspace-track-badge:hover {
 .editor-easy button[aria-label="Preview options"],
 .editor-easy button[aria-label="Mark in"],
 .editor-easy button[aria-label="Mark out"],
-.editor-easy [role="tablist"][aria-label*="monitor"] > button:nth-child(2),
+.editor-easy [data-testid="monitor-tab-source"],
 .editor-easy .workspace-project-meta {
   display: none !important;
 }
