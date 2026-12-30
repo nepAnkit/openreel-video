@@ -227,11 +227,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ initialTab }) => {
         // The format is already chosen: keep EmptyProjectStart from asking again (spec 3.4).
         // Choosing a format is the strongest "I know what I want" signal: retire the band, but only now
         // that a project exists (a failed or aborted creation keeps onboarding).
-        if (isDesktopRuntime()) {
-          const onboarding = useOnboardingStore.getState();
-          onboarding.skip("format");
-          onboarding.markFormatChosen(created.id);
-        }
+        const onboarding = useOnboardingStore.getState();
+        if (isDesktopRuntime()) onboarding.skip("format");
+        onboarding.markFormatChosen(created.id);
         track(AnalyticsEvents.PROJECT_CREATED, {
           preset: option.preset,
           width: preset.width,

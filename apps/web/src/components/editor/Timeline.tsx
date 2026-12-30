@@ -1753,7 +1753,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
               }
             }}
           >
-            {project.timeline.duration === 0 && <div className="workspace-timeline-empty" aria-hidden="true"><MediaLibraryIcon name="stock-start" /><strong>{t("Drag clips here to start your sequence")}</strong><span>{t("Or use + on anything in the media bin · Press")} {keyboardShortcuts.formatShortcut("playback.markLoopStart") || keyboardShortcuts.formatShortcut("file.import")} {t("to import")}</span></div>}
+            {project.timeline.duration === 0 && <div className="workspace-timeline-empty" aria-hidden="true"><MediaLibraryIcon name="stock-start" />{phone ? <><strong>{t("Add your first video or photo")}</strong><span>{t("Tap the + button to pick from your gallery")}</span></> : <><strong>{t("Drag clips here to start your sequence")}</strong><span>{t("Or use + on anything in the media bin · Press")} {keyboardShortcuts.formatShortcut("playback.markLoopStart") || keyboardShortcuts.formatShortcut("file.import")} {t("to import")}</span></>}</div>}
             <div
               style={{ width: `${timelineDuration * pixelsPerSecond + timelineInset * 2}px`, paddingLeft: timelineInset, paddingRight: timelineInset }}
               className="workspace-timeline-lanes min-w-full min-h-full relative"

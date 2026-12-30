@@ -14,6 +14,7 @@ import { useProjectStore } from "../../stores/project-store";
 import { useUIStore } from "../../stores/ui-store";
 import { useSettingsStore } from "../../stores/settings-store";
 import { useEditorWorkspaceStore } from "../../stores/editor-workspace-store";
+import { useOnboardingStore } from "../../stores/onboarding-store";
 import { useRouter } from "../../hooks/use-router";
 import { toast } from "../../stores/notification-store";
 import "./mobile-project-home.css";
@@ -96,6 +97,7 @@ export function MobileProjectHome({ initialTab }: { initialTab?: "templates" | "
     try {
       await preserveCurrent();
       useProjectStore.getState().createNewProject("New Project", { width: format.width, height: format.height, frameRate: 30 });
+      useOnboardingStore.getState().markFormatChosen(useProjectStore.getState().project.id);
       useEditorWorkspaceStore.getState().setSection("media");
       navigate("editor");
     } catch { toast.error(translateNow("Project could not be saved"), translateNow("Your current project is still open. Try saving it again.")); }
@@ -116,6 +118,7 @@ export function MobileProjectHome({ initialTab }: { initialTab?: "templates" | "
       await preserveCurrent();
       useProjectStore.getState().createNewProject("New Project");
       const projectId = useProjectStore.getState().project.id;
+      useOnboardingStore.getState().markFormatChosen(projectId);
       useEditorWorkspaceStore.getState().setSection("media");
       navigate("editor");
       for (const file of files) {

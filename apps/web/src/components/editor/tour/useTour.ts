@@ -55,6 +55,9 @@ function writeTourCompleted(): void {
  */
 export function shouldAutoStartTour(): boolean {
   if (typeof window !== "undefined" && window.openreel?.platform === "desktop") return false;
+  // Tour steps describe the desktop layout; on phone/narrow screens the
+  // labelled bottom toolbar is self-explanatory and the overlay only blocks.
+  if (typeof window !== "undefined" && window.matchMedia("(max-width: 768px)").matches) return false;
   return !readTourCompleted();
 }
 
