@@ -6,11 +6,13 @@ import { MobileEditorIcon } from "./MobileEditorIcon";
 import { useT } from "@openreel/i18n/react";
 
 const shortTime = (value: number) => `${Math.floor(Math.max(0, value) / 60)}:${String(Math.floor(Math.max(0, value)) % 60).padStart(2, "0")}`;
-export function MobilePreviewTransport({position, duration, playing, lockedReason, onTogglePlayback, onFullscreen, children}: {
-  position: number; duration: number; playing: boolean; lockedReason: string | null; onTogglePlayback: () => void; onFullscreen: () => void; children: ReactNode;
+export function MobilePreviewTransport({position, duration, playing, lockedReason, onTogglePlayback, onFullscreen, scrubber, children}: {
+  position: number; duration: number; playing: boolean; lockedReason: string | null; onTogglePlayback: () => void; onFullscreen: () => void; scrubber?: ReactNode; children: ReactNode;
 }) {
   const t = useT();
-  return <div className="mobile-preview-transport">
+  return <div className="mobile-preview-transport-wrap">
+    {scrubber && <div className="mobile-preview-scrub-row">{scrubber}</div>}
+    <div className="mobile-preview-transport">
     <div className="mobile-preview-time">
       <Popover><PopoverTrigger asChild><Button variant="ghost" aria-label={t("Preview position and options")} title={t("Go to a time or adjust preview options")}>{shortTime(position)}<span>/ {shortTime(duration)}</span></Button></PopoverTrigger>
         <PopoverContent align="start" className="mobile-preview-options w-[min(366px,calc(100vw-24px))] p-2" aria-label={t("Preview controls")}>{children}</PopoverContent>
@@ -22,5 +24,6 @@ export function MobilePreviewTransport({position, duration, playing, lockedReaso
       <Button variant="ghost" size="icon" aria-label={t("Redo")} onClick={() => void useProjectStore.getState().redo()}><MobileEditorIcon name="redo" size={20}/></Button>
       <Button variant="ghost" size="icon" aria-label={t("Full Screen")} onClick={onFullscreen}><MobileEditorIcon name="fullscreen" size={20}/></Button>
     </div>
+  </div>
   </div>;
 }

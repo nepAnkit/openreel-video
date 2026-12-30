@@ -554,7 +554,7 @@ export const EditorInterface: React.FC = () => {
         gridTemplateRows: phone
           ? compactPanel === "media"
             ? "minmax(0, 1fr)"
-            : "calc(var(--phone-preview-height, 219px) + 48px) minmax(0, 1fr)"
+            : "calc(var(--phone-preview-height, 219px) + 70px) minmax(0, 1fr)"
           : compactPanel === "media" ? "minmax(180px, 40%) 48px minmax(0, 1fr)" : "minmax(220px, 48%) minmax(0, 1fr)",
         gridTemplateAreas: phone && compactPanel === "media"
           ? "'media'"

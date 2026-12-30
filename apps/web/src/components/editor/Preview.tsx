@@ -8842,7 +8842,7 @@ export const Preview: React.FC = () => {
         {exportState.isExporting && <ExportProgressOverlay progress={exportState.progress} phase={exportState.phase} width={videoAreaSize.width} height={videoAreaSize.height} />}
       </div>
 
-      {phone ? <MobilePreviewTransport position={playheadPosition} duration={actualEndTime} playing={isPlaying} lockedReason={playbackLockedReason ?? null} onTogglePlayback={() => { togglePlayback(); }} onFullscreen={handleFullscreen}>{transportControls}{previewHeader}</MobilePreviewTransport> : transportControls}
+      {phone ? <MobilePreviewTransport position={playheadPosition} duration={actualEndTime} playing={isPlaying} lockedReason={playbackLockedReason ?? null} onTogglePlayback={() => { togglePlayback(); }} onFullscreen={handleFullscreen} scrubber={<PreviewScrubber position={playheadPosition} duration={actualEndTime} frameRate={settings.frameRate} disabled={Boolean(playbackLockedReason) || exportState.isExporting} onSeek={seekTo} />}>{transportControls}{previewHeader}</MobilePreviewTransport> : transportControls}
     </div>
   );
 };
