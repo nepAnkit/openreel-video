@@ -173,7 +173,7 @@ export const EditorInterface: React.FC = () => {
   const compact = useCompactEditor();
   const phone = usePhoneEditor();
   const uiMode = useEditorWorkspaceStore((s) => s.uiMode);
-  const easy = !phone && uiMode === "easy";
+  const easy = uiMode === "easy";
   const tourRequested = useTourHostRequested();
   const tourHostWanted = tourRequested || (typeof window !== "undefined" && window.openreel?.platform !== "desktop");
   const [compactPanel, setCompactPanel] = useState<"timeline" | "media" | "inspector" | "chat">("timeline");
@@ -550,9 +550,13 @@ export const EditorInterface: React.FC = () => {
     ? {
         gridTemplateColumns: "minmax(0, 1fr)",
         gridTemplateRows: phone
-          ? `calc(var(--phone-preview-height, 219px) + 48px) ${compactPanel === "media" ? "48px " : ""}minmax(0, 1fr)`
+          ? compactPanel === "media"
+            ? "minmax(0, 1fr)"
+            : "calc(var(--phone-preview-height, 219px) + 48px) minmax(0, 1fr)"
           : compactPanel === "media" ? "minmax(180px, 40%) 48px minmax(0, 1fr)" : "minmax(220px, 48%) minmax(0, 1fr)",
-        gridTemplateAreas: compactPanel === "media" ? "'stage' 'rail' 'media'" : `'stage' '${compactPanel}'`,
+        gridTemplateAreas: phone && compactPanel === "media"
+          ? "'media'"
+          : compactPanel === "media" ? "'stage' 'rail' 'media'" : `'stage' '${compactPanel}'`,
       }
     : {
         gridTemplateColumns: `${RAIL_WIDTH}px ${chatVisible ? chatWidth : mediaWidth}px ${RESIZE_HANDLE}px minmax(0, 1fr) ${RESIZE_HANDLE}px ${inspectorWidth}px`,
@@ -585,7 +589,7 @@ export const EditorInterface: React.FC = () => {
           className={`editor-workspace flex-1 min-w-0 min-h-0 grid gap-0 bg-bg ${chatVisible && !compact ? "ai-workspace-grid" : ""}`}
           style={gridStyle}
         >
-        <div className="editor-rail" style={{ gridArea: "rail" }} hidden={compact && compactPanel !== "media"}><EditorActionRail /></div>
+        <div className="editor-rail" style={{ gridArea: "rail" }} hidden={phone || (compact && compactPanel !== "media")}><EditorActionRail /></div>
         <div
           id="editor-panel-media"
           hidden={chatVisible || (compact && compactPanel !== "media")}
@@ -613,6 +617,7 @@ export const EditorInterface: React.FC = () => {
         </div>
 
         <div
+          hidden={phone && compactPanel === "media"}
           className="editor-stage relative bg-stage-bg min-w-0 min-h-0 overflow-hidden workspace-surface"
           style={{ gridArea: "stage" }}
         >

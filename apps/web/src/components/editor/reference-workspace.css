@@ -4528,12 +4528,12 @@ button.workspace-track-badge:hover {
 
 /* Labeled left rail in Easy Mode (6 clear beginner tools + Pro switch). */
 .workspace-rail.is-easy {
-  width: 68px;
+  width: 76px;
   padding: 6px 4px;
   gap: 4px;
 }
 .workspace-rail-button.is-labeled {
-  width: 60px;
+  width: 68px;
   height: 48px;
   padding: 4px 2px;
   display: flex;
@@ -4550,10 +4550,52 @@ button.workspace-track-badge:hover {
   font-size: 10px;
   line-height: 1.05;
   font-weight: 500;
-  max-width: 58px;
+  max-width: 64px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Mobile media library: compact controls so imported clips get most of the screen. */
+.editor-phone .workspace-media-browser {
+  gap: 6px;
+  padding: 8px 10px 6px;
+}
+.editor-phone .workspace-media-toolbar {
+  gap: 6px;
+}
+.editor-phone .workspace-media-toolbar .workspace-search input {
+  min-height: 36px;
+  height: 36px;
+}
+.editor-phone .workspace-media-toolbar > button {
+  min-height: 38px;
+  height: 38px;
+}
+.editor-phone .workspace-media-browser .workspace-chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.editor-phone .workspace-media-browser .workspace-chips::-webkit-scrollbar {
+  display: none;
+}
+.editor-phone .workspace-media-browser .workspace-chips button {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 12px;
+  flex-shrink: 0;
+}
+.editor-phone [data-testid="project-panel-bar"] {
+  padding-bottom: 4px;
+}
+.editor-phone [data-testid="project-panel-bar"] button[aria-label="New bin"],
+.editor-phone [data-testid="project-panel-bar"] button[aria-label="New bin from selection"],
+.editor-phone [data-testid="project-panel-bar"] button[aria-label="Automate to Sequence"],
+.editor-phone [data-testid="project-panel-bar"] button[aria-label="Smart bins"],
+.editor-phone [data-testid="project-panel-bar"] button[aria-label="Search in column"] {
+  display: none !important;
 }
 
 /* Easy Mode hides intimidating pro-only panels/controls while keeping 100% available in Advanced. */
