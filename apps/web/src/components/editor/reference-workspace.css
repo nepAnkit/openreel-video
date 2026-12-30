@@ -21,7 +21,7 @@
   --c-text: #5a3fa0;
   --c-audio: #1d5a43;
   --c-music: #5a4719;
-  --c-audio-waveform: #62d6a6;
+  --c-audio-waveform: #7ab8ec;
   --c-music-waveform: #e8be62;
 }
 [data-theme="dark"],
@@ -38,15 +38,15 @@
   --fg-3: #a1a4ac;
   --fg-muted: #858992;
   --hover: #24262b;
-  --selected: #1e2a25;
+  --selected: #16283d;
   --track-bg: #111214;
   --tl-bg: #0e0f11;
   --stage-bg: #0a0a0c;
   --screen-bg: #0a0a0c;
-  --accent: #2bd49a;
-  --accent-strong: #16b88a;
-  --accent-soft: #1e2a25;
-  --accent-fg: #062a1d;
+  --accent: #4a9be0;
+  --accent-strong: #2f7fd0;
+  --accent-soft: #16283d;
+  --accent-fg: #ffffff;
   --accent-glow: transparent;
   --background: 225 6% 7%;
   --foreground: 228 11% 91%;
@@ -54,8 +54,8 @@
   --card-foreground: 228 11% 91%;
   --popover: 225 7% 11%;
   --popover-foreground: 228 11% 91%;
-  --primary: 159.4 66.3% 50%;
-  --primary-foreground: 160 75% 9%;
+  --primary: 212 63% 55%;
+  --primary-foreground: 0 0% 100%;
   --secondary: 225 7% 11%;
   --secondary-foreground: 228 11% 91%;
   --muted: 225 7% 11%;
@@ -66,8 +66,8 @@
   --chip-selected-bg: #26282d;
   --control-bg: #0f1012;
   --text-button-bg: #1c1d21;
-  --ring: 159.4 66.3% 50%;
-  --radius: 0.5rem;
+  --ring: 212 63% 55%;
+  --radius: 1rem;
   color-scheme: dark;
 }
 .editor-shell {
