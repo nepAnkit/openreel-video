@@ -1,4 +1,4 @@
-// Authored SVG paths from Mobile home in new-screens/OpenReel Pro Editor components.html.
+// Authored SVG paths from Mobile home in new-screens/VidEdits Pro Editor components.html.
 const paths = {
   search: "M11 18a7 7 0 1 0 0-14a7 7 0 1 0 0 14M20 20l-3.5-3.5",
   settings: "M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4",

@@ -7,11 +7,11 @@
  * file is refused, and the editor shows a banner with a Retry and a Save a copy action.
  */
 import { create } from "zustand";
-import type { OpenReelProjectLockResult } from "../types/global";
+import type { VidEditsProjectLockResult } from "../types/global";
 import { toast } from "../stores/notification-store";
 import { translateNow } from "@openreel/i18n/translate";
 
-export type ProjectLockHolder = Extract<OpenReelProjectLockResult, { status: "held" }>["holder"];
+export type ProjectLockHolder = Extract<VidEditsProjectLockResult, { status: "held" }>["holder"];
 
 interface ProjectLockState {
   /** The native project file this window has open, or null. */
@@ -32,9 +32,9 @@ function bridge(): FsBridge | null {
 
 export function describeHolder(holder: ProjectLockHolder | null): string {
   if (!holder) return "another window";
-  if (holder.sameApp) return "another OpenReel window";
-  const who = holder.user ? `${holder.user}${holder.sameHost ? "" : ` on ${holder.host}`}` : holder.sameHost ? "another OpenReel instance" : holder.host;
-  return holder.sameHost && holder.user ? `another OpenReel instance (${who})` : who;
+  if (holder.sameApp) return "another VidEdits window";
+  const who = holder.user ? `${holder.user}${holder.sameHost ? "" : ` on ${holder.host}`}` : holder.sameHost ? "another VidEdits instance" : holder.host;
+  return holder.sameHost && holder.user ? `another VidEdits instance (${who})` : who;
 }
 
 export function readOnlyMessage(holder: ProjectLockHolder | null = useProjectLockStore.getState().holder): string {
@@ -60,7 +60,7 @@ async function take(path: string, notify: boolean): Promise<boolean> {
   const fs = bridge();
   if (!fs?.lockProject) return true;
   const ticket = ++sequence;
-  let result: OpenReelProjectLockResult;
+  let result: VidEditsProjectLockResult;
   try {
     result = await fs.lockProject(path);
   } catch {
@@ -116,7 +116,7 @@ export async function assertCanWriteProject(path: string): Promise<void> {
     if (useProjectLockStore.getState().readOnly) throw new Error(readOnlyMessage());
     return;
   }
-  const result = await fs.lockProject(path).catch((): OpenReelProjectLockResult => ({ status: "unsupported", reason: "ipc" }));
+  const result = await fs.lockProject(path).catch((): VidEditsProjectLockResult => ({ status: "unsupported", reason: "ipc" }));
   if (result.status === "held") throw new Error(`${path.split(/[\\/]/).pop()} is open in ${describeHolder(result.holder)}. Choose another name or close it there first.`);
 }
 

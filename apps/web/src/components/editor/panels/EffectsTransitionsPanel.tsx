@@ -1311,7 +1311,7 @@ export const EffectsPanel: React.FC = () => {
               <strong>{t("Effect plugins")}</strong>
               <p>
                 {installedPlugins.length === 0
-                  ? t("No plugins installed. Install a .orplugin file to add effects built with the OpenReel plugin SDK.")
+                  ? t("No plugins installed. Install a .orplugin file to add effects built with the VidEdits plugin SDK.")
                   : t("Plugins you installed. Drag one onto a clip or double-click it to apply.")}
               </p>
               <Button
@@ -1500,7 +1500,7 @@ const PresetLibraryFile: React.FC<{ hasPresets: boolean }> = ({ hasPresets }) =>
           const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
           const link = document.createElement("a");
           link.href = url;
-          link.download = "openreel-transition-presets.json";
+          link.download = "videdits-transition-presets.json";
           link.click();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
         }}

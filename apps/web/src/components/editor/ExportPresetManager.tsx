@@ -97,7 +97,7 @@ export function ExportPresetManager({
       return;
     }
     downloadJson(
-      "openreel-export-presets.json",
+      "videdits-export-presets.json",
       exportPresetsManager.exportCustomPresets(),
     );
     setMessage(

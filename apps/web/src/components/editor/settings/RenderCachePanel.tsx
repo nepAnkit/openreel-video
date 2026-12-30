@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button, Select, Switch, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@openreel/ui";
 import { FolderOpen, RotateCcw, Trash2 } from "@/icons/lucide-compat";
-import type { OpenReelRenderCacheSettings } from "../../../types/global";
+import type { VidEditsRenderCacheSettings } from "../../../types/global";
 import { renderCacheService, useRenderCacheSnapshot } from "../../../services/render-cache-service";
 import { desktopBridge } from "../../../services/render-cache-backends";
 import {
@@ -30,7 +30,7 @@ export default function RenderCachePanel() {
   const t = useT();
   const bridge = desktopBridge();
   const snapshot = useRenderCacheSnapshot();
-  const [settings, setSettings] = useState<OpenReelRenderCacheSettings | null>(null);
+  const [settings, setSettings] = useState<VidEditsRenderCacheSettings | null>(null);
   const [prefs, setPrefs] = useState(readRenderCachePrefs);
   const [error, setError] = useState<string | null>(null);
   const [usage, setUsage] = useState<number | null>(null);
@@ -87,7 +87,7 @@ export default function RenderCachePanel() {
       {bridge ? (
         <section className="space-y-2" aria-labelledby="scratch-heading">
           <h4 id="scratch-heading" className="text-xs font-medium">{t("Scratch disk")}</h4>
-          <p className="leading-5 text-fg-2">{t("Render files go to a folder named &ldquo;OpenReel Render Cache&rdquo; inside this location. Choose a fast drive with room to spare.")}</p>
+          <p className="leading-5 text-fg-2">{t("Render files go to a folder named &ldquo;VidEdits Render Cache&rdquo; inside this location. Choose a fast drive with room to spare.")}</p>
           <div className="flex flex-wrap items-center gap-2">
             <code data-testid="scratch-dir" className="min-w-0 max-w-full flex-1 truncate rounded-md border border-border bg-bg-2 px-2 py-1.5 text-[11px]" title={settings?.scratchDir}>
               {settings?.scratchDir ?? "…"}

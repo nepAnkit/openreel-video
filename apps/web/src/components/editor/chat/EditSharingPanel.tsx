@@ -55,13 +55,13 @@ export function EditSharingPanel({ disabled }: { disabled: boolean }) {
   });
   const exportEdit = () => perform(() => {
     const text = JSON.stringify(createPortableEdit(useProjectStore.getState().getFullProject()), null, 2);
-    setJSON(text); downloadJSON(text, "openreel-edit.json"); setMessage(translateNow("Edit JSON exported. Share the original media files separately."));
+    setJSON(text); downloadJSON(text, "videdits-edit.json"); setMessage(translateNow("Edit JSON exported. Share the original media files separately."));
   });
   const exportPreset = () => perform(() => {
     const clip = clips.find((c) => c.id === targetId); if (!clip) throw new Error("Choose a media clip first");
     const transition = project.timeline.tracks.flatMap((t) => t.transitions).find((t) => t.clipAId === clip.id);
     const preset = createEditPreset({ name: "Shared look & transition", effects: clip.effects, ...(transition ? { transition: { type: transition.type, duration: transition.duration, params: transition.params } } : {}) });
-    const text = JSON.stringify(preset, null, 2); parseEditPreset(text); setJSON(text); downloadJSON(text, "openreel-preset.json"); setMessage(translateNow("Reusable preset exported. Applying it generates fresh effect and transition IDs."));
+    const text = JSON.stringify(preset, null, 2); parseEditPreset(text); setJSON(text); downloadJSON(text, "videdits-preset.json"); setMessage(translateNow("Reusable preset exported. Applying it generates fresh effect and transition IDs."));
   });
   const applyPreset = () => perform(async () => {
     const preset: EditPreset = parseEditPreset(json);

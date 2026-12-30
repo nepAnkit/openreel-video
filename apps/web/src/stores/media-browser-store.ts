@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { OpenReelBrowserEntry, OpenReelBrowserListing } from "../types/global";
+import type { VidEditsBrowserEntry, VidEditsBrowserListing } from "../types/global";
 
 export type BrowserView = "icons" | "list";
 export type BrowserTypeFilter = "all" | "video" | "audio" | "image";
@@ -38,7 +38,7 @@ function writePrefs(prefs: Prefs): void {
 }
 
 /** Entries after the type filter and search (folders always stay unless a search is active). */
-export function visibleEntries(listing: OpenReelBrowserListing | null, filter: BrowserTypeFilter, query: string): OpenReelBrowserEntry[] {
+export function visibleEntries(listing: VidEditsBrowserListing | null, filter: BrowserTypeFilter, query: string): VidEditsBrowserEntry[] {
   if (!listing) return [];
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   return listing.entries.filter((entry) => {
@@ -51,7 +51,7 @@ export function visibleEntries(listing: OpenReelBrowserListing | null, filter: B
 
 interface MediaBrowserState {
   path: string | null;
-  listing: OpenReelBrowserListing | null;
+  listing: VidEditsBrowserListing | null;
   loading: boolean;
   /** Show a camera card's folders instead of its clips. */
   rawFolders: boolean;
@@ -65,7 +65,7 @@ interface MediaBrowserState {
   importing: boolean;
   importMessage: string;
   setPath: (path: string | null) => void;
-  setListing: (listing: OpenReelBrowserListing | null) => void;
+  setListing: (listing: VidEditsBrowserListing | null) => void;
   setLoading: (loading: boolean) => void;
   setRawFolders: (raw: boolean) => void;
   setView: (view: BrowserView) => void;

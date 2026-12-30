@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Input } from "@openreel/ui";
 import { ArrowUp, Download, Eye, Film, Folder, FolderOpen, HardDrive, Image as ImageIcon, LayoutGrid, List, Music2, Star } from "@/icons/lucide-compat";
-import type { OpenReelBrowserEntry } from "../../types/global";
+import type { VidEditsBrowserEntry } from "../../types/global";
 import { useMediaBrowserStore, visibleEntries, type BrowserTypeFilter } from "../../stores/media-browser-store";
 import {
   addWebRoot,
@@ -42,7 +42,7 @@ function formatSize(bytes: number): string {
   return `${value >= 100 || unit === 0 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
 }
 
-function TypeGlyph({ entry, size }: { entry: OpenReelBrowserEntry; size: number }) {
+function TypeGlyph({ entry, size }: { entry: VidEditsBrowserEntry; size: number }) {
   if (entry.kind === "dir") return <Folder size={size} aria-hidden="true" />;
   if (entry.mediaType === "audio") return <Music2 size={size} aria-hidden="true" />;
   if (entry.mediaType === "image") return <ImageIcon size={size} aria-hidden="true" />;
@@ -50,7 +50,7 @@ function TypeGlyph({ entry, size }: { entry: OpenReelBrowserEntry; size: number 
 }
 
 /** Thumbnail that scrubs through the clip while the pointer moves across it (desktop). */
-function BrowserThumb({ entry, className }: { entry: OpenReelBrowserEntry; className: string }) {
+function BrowserThumb({ entry, className }: { entry: VidEditsBrowserEntry; className: string }) {
   const [thumb, setThumb] = useState<string | null>(null);
   const [frames, setFrames] = useState<Array<string | null> | null>(null);
   const [scrub, setScrub] = useState<number | null>(null);
@@ -161,7 +161,7 @@ export function MediaBrowserPanel() {
     if (target) store.setPath(target);
   };
 
-  const runImport = useCallback(async (list: OpenReelBrowserEntry[]) => {
+  const runImport = useCallback(async (list: VidEditsBrowserEntry[]) => {
     const state = useMediaBrowserStore.getState();
     if (state.importing || list.length === 0) return;
     state.setImporting(true, "Importing...");
@@ -172,12 +172,12 @@ export function MediaBrowserPanel() {
     }
   }, []);
 
-  const onActivate = (entry: OpenReelBrowserEntry): void => {
+  const onActivate = (entry: VidEditsBrowserEntry): void => {
     if (entry.kind === "dir") go(entry.path);
     else void previewEntry(entry, () => void runImport([entry]));
   };
 
-  const onClickEntry = (event: React.MouseEvent, entry: OpenReelBrowserEntry): void => {
+  const onClickEntry = (event: React.MouseEvent, entry: VidEditsBrowserEntry): void => {
     store.select(entry.id, event.shiftKey ? "range" : event.metaKey || event.ctrlKey ? "toggle" : "replace", orderedIds);
   };
 
@@ -203,7 +203,7 @@ export function MediaBrowserPanel() {
     );
   }
 
-  const renderEntry = (entry: OpenReelBrowserEntry) => {
+  const renderEntry = (entry: VidEditsBrowserEntry) => {
     const isSelected = selected.includes(entry.id);
     const badge = entry.clip ? (KIND_LABELS[entry.clip.kind] ?? entry.clip.kind) : null;
     const spanNote = entry.clip?.spanned ? `${entry.clip.segments.length} files` : null;

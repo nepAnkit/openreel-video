@@ -6,7 +6,7 @@ import { ensureSequences } from "@openreel/core/timeline/sequences";
 import { useProjectStore } from "../../../stores/project-store";
 import { useProjectManagerStore } from "../../../stores/project-manager-store";
 import { toast } from "../../../stores/notification-store";
-import type { OpenReelProjectManagerEstimate, OpenReelProjectManagerOptions } from "../../../types/global";
+import type { VidEditsProjectManagerEstimate, VidEditsProjectManagerOptions } from "../../../types/global";
 import {
   cancelProjectManagerJob,
   openCollectedProject,
@@ -47,9 +47,9 @@ export function ProjectManagerDialog() {
     return (project.sequences ?? []).map((sequence) => ({ id: sequence.id, name: sequence.name, active: sequence.id === project.activeSequenceId }));
   }, [open]);
 
-  const [options, setOptions] = useState<OpenReelProjectManagerOptions>({ ...DEFAULT_PROJECT_MANAGER_OPTIONS, sequenceIds: [] });
+  const [options, setOptions] = useState<VidEditsProjectManagerOptions>({ ...DEFAULT_PROJECT_MANAGER_OPTIONS, sequenceIds: [] });
   const [destParent, setDestParent] = useState<string | null>(null);
-  const [estimate, setEstimate] = useState<OpenReelProjectManagerEstimate | null>(null);
+  const [estimate, setEstimate] = useState<VidEditsProjectManagerEstimate | null>(null);
   const [estimating, setEstimating] = useState(false);
   const [estimateError, setEstimateError] = useState<string | null>(null);
   const seeded = useRef(false);
@@ -66,7 +66,7 @@ export function ProjectManagerDialog() {
 
   const running = job !== null && (job.phase === "scanning" || job.phase === "running" || job.phase === "finalizing");
   const consolidate = options.mode === "consolidate";
-  const set = <K extends keyof OpenReelProjectManagerOptions>(key: K, value: OpenReelProjectManagerOptions[K]): void => setOptions((current) => ({ ...current, [key]: value }));
+  const set = <K extends keyof VidEditsProjectManagerOptions>(key: K, value: VidEditsProjectManagerOptions[K]): void => setOptions((current) => ({ ...current, [key]: value }));
 
   // The size estimate follows the options (debounced): it reads the media, so it is not free.
   useEffect(() => {
@@ -163,7 +163,7 @@ export function ProjectManagerDialog() {
                 <div className="ml-6 space-y-2 rounded-md border border-border bg-bg-2 p-3">
                   <label className="flex items-center gap-2 text-xs text-fg">
                     {t("Format")}
-                    <select aria-label={t("Transcode preset")} className="rounded border border-border bg-bg-1 px-2 py-1 text-xs" value={options.preset} disabled={running} onChange={(event) => set("preset", event.target.value as OpenReelProjectManagerOptions["preset"])}>
+                    <select aria-label={t("Transcode preset")} className="rounded border border-border bg-bg-1 px-2 py-1 text-xs" value={options.preset} disabled={running} onChange={(event) => set("preset", event.target.value as VidEditsProjectManagerOptions["preset"])}>
                       {PRESET_CHOICES.map((choice) => <option key={choice.id} value={choice.id}>{t(choice.label)}</option>)}
                     </select>
                   </label>
@@ -186,7 +186,7 @@ export function ProjectManagerDialog() {
               <Check id="pm-proxies" checked={options.includeProxies} disabled={running} onChange={(on) => set("includeProxies", on)} label={t("Include proxies")} hint="Proxies are cut with their media when it is trimmed." />
               <Check id="pm-render" checked={options.includeRenderFiles} disabled={running || (consolidate && options.trim)} onChange={(on) => set("includeRenderFiles", on)} label={t("Include preview (render) files")} hint={consolidate && options.trim ? "Not available when trimming: trimming moves every frame." : "Copied with the project and restored when it is opened."} />
               <Check id="pm-rename" checked={options.renameToClipNames} disabled={running} onChange={(on) => set("renameToClipNames", on)} label={t("Rename media to clip names")} hint="Files are named after the media in the Project panel." />
-              <Check id="pm-seq" checked disabled onChange={() => undefined} label={t("Convert image sequences to clips")} hint="Always on: OpenReel turns an image sequence into a video clip when it is imported, so a project never holds one." />
+              <Check id="pm-seq" checked disabled onChange={() => undefined} label={t("Convert image sequences to clips")} hint="Always on: VidEdits turns an image sequence into a video clip when it is imported, so a project never holds one." />
             </section>
 
             <section aria-label={t("Destination")} className="space-y-2">

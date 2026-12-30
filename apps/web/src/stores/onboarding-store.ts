@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
-import type { OpenReelOnboardingMirror } from "../types/global";
+import type { VidEditsOnboardingMirror } from "../types/global";
 
 /**
  * First-run onboarding state (spec 4.1 and 4.2). Own store and persist key so it never touches the
@@ -65,7 +65,7 @@ export interface OnboardingActions {
   /** A format card, wizard or custom sequence created `projectId`; hides the duplicate format picker. */
   markFormatChosen: (projectId: string) => void;
   /** Fold in the main-process mirror (userData/onboarding.json). A done mirror collapses an unseen band. */
-  applyMirror: (mirror: OpenReelOnboardingMirror | null | undefined) => void;
+  applyMirror: (mirror: VidEditsOnboardingMirror | null | undefined) => void;
 }
 
 export type OnboardingStore = OnboardingState & OnboardingActions;
@@ -287,7 +287,7 @@ if (derivedDoneFromLegacy) {
 }
 
 /** The snapshot sent to the main-process mirror (`window.openreel.onboarding.set`). */
-export function toOnboardingMirror(s: OnboardingState): OpenReelOnboardingMirror {
+export function toOnboardingMirror(s: OnboardingState): VidEditsOnboardingMirror {
   return {
     v: 1,
     status: s.status,

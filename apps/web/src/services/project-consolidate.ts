@@ -3,7 +3,7 @@ import { backgroundTasks } from "@openreel/core/tasks/task-registry";
 import { useProjectStore } from "../stores/project-store";
 import { useProjectManagerStore } from "../stores/project-manager-store";
 import { toast } from "../stores/notification-store";
-import type { OpenReelProjectManagerEvent, OpenReelProjectManagerOptions } from "../types/global";
+import type { VidEditsProjectManagerEvent, VidEditsProjectManagerOptions } from "../types/global";
 import { projectManager } from "./project-manager";
 import { activateOpenedProject } from "./project-replacement";
 import { translateNow } from "@openreel/i18n/translate";
@@ -28,9 +28,9 @@ export function projectManagerAvailable(): boolean {
 const TASK_PREFIX = "project-manager:";
 let subscribed = false;
 /** Arguments of the last job started here, so a failed or cancelled run can be retried from the task panel. */
-let lastStart: [OpenReelProjectManagerOptions, string, string | undefined] | null = null;
+let lastStart: [VidEditsProjectManagerOptions, string, string | undefined] | null = null;
 
-function onEvent(event: OpenReelProjectManagerEvent): void {
+function onEvent(event: VidEditsProjectManagerEvent): void {
   const store = useProjectManagerStore.getState();
   // Another window's job is not this dialog's: events carry the job id of the one started here.
   if (store.job && store.job.jobId !== event.jobId && store.job.phase !== "done" && store.job.phase !== "error" && store.job.phase !== "cancelled") return;
@@ -60,7 +60,7 @@ function ensureSubscribed(): void {
   window.openreel?.projectManager?.onEvent(onEvent);
 }
 
-export async function startProjectManagerJob(options: OpenReelProjectManagerOptions, destParent: string, projectName?: string): Promise<string> {
+export async function startProjectManagerJob(options: VidEditsProjectManagerOptions, destParent: string, projectName?: string): Promise<string> {
   const bridge = window.openreel?.projectManager;
   if (!bridge) throw new Error("Project Manager needs the desktop app.");
   ensureSubscribed();

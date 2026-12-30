@@ -1,10 +1,10 @@
 import type { JSX } from "react";
 import { useEffect, useState } from "react";
 import { listPracticeClips } from "../../../services/onboarding/practice-project";
-import type { OpenReelSampleClipInfo } from "../../../types/global";
+import type { VidEditsSampleClipInfo } from "../../../types/global";
 
 interface PracticePoster {
-  info: OpenReelSampleClipInfo;
+  info: VidEditsSampleClipInfo;
   url: string;
 }
 
@@ -24,7 +24,7 @@ export function PracticeClipStrip(): JSX.Element | null {
     let alive = true;
     const urls: string[] = [];
     void (async () => {
-      let infos: OpenReelSampleClipInfo[] = [];
+      let infos: VidEditsSampleClipInfo[] = [];
       try {
         infos = (await listPracticeClips()).filter((clip) => clip.kind === "video");
       } catch {

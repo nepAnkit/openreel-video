@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { FolderInput, FolderOutput, Pause, Play, Plus, RotateCcw, Trash2 } from "@/icons/lucide-compat";
 import { Button, Switch } from "@openreel/ui";
-import type { OpenReelWatchFolderConfig, OpenReelWatchFoldersBridge, OpenReelWatchFoldersSnapshot, OpenReelWatchFolderStatus, OpenReelWatchItem } from "../../../types/global";
+import type { VidEditsWatchFolderConfig, VidEditsWatchFoldersBridge, VidEditsWatchFoldersSnapshot, VidEditsWatchFolderStatus, VidEditsWatchItem } from "../../../types/global";
 import { useT } from "@openreel/i18n/react";
 
-type WatchPatch = Parameters<OpenReelWatchFoldersBridge["update"]>[1];
+type WatchPatch = Parameters<VidEditsWatchFoldersBridge["update"]>[1];
 
 /** Presets an export watch folder can render: the Export dialog's quick presets. */
 export const WATCH_EXPORT_PRESETS: ReadonlyArray<{ id: string; label: string; audioOnly?: boolean }> = [
@@ -15,14 +15,14 @@ export const WATCH_EXPORT_PRESETS: ReadonlyArray<{ id: string; label: string; au
   { id: "wav", label: "Audio Only (WAV)", audioOnly: true },
 ];
 
-const STATE_LABEL: Record<OpenReelWatchFolderStatus["state"], string> = {
+const STATE_LABEL: Record<VidEditsWatchFolderStatus["state"], string> = {
   watching: "Watching",
   paused: "Paused",
   missing: "Folder missing",
   error: "Error",
 };
 
-function summary(status: OpenReelWatchFolderStatus): string {
+function summary(status: VidEditsWatchFolderStatus): string {
   const parts: string[] = [];
   if (status.detecting) parts.push(`${status.detecting} copying`);
   if (status.running) parts.push(`${status.running} running`);
@@ -36,7 +36,7 @@ function summary(status: OpenReelWatchFolderStatus): string {
 const fieldClass = "h-7 min-w-0 rounded-md border border-border bg-background px-2 text-xs text-fg outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const iconButton = "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-fg-2 outline-none transition-colors hover:bg-bg-2 hover:text-fg focus-visible:ring-2 focus-visible:ring-ring";
 
-function IngestOptions({ config, onPatch }: { config: OpenReelWatchFolderConfig; onPatch: (patch: WatchPatch) => void }) {
+function IngestOptions({ config, onPatch }: { config: VidEditsWatchFolderConfig; onPatch: (patch: WatchPatch) => void }) {
   const t = useT();
   const [bin, setBin] = useState(config.bin);
   useEffect(() => setBin(config.bin), [config.bin]);
@@ -62,7 +62,7 @@ function IngestOptions({ config, onPatch }: { config: OpenReelWatchFolderConfig;
   );
 }
 
-function FolderCard({ config, status, items, bridge }: { config: OpenReelWatchFolderConfig; status: OpenReelWatchFolderStatus; items: OpenReelWatchItem[]; bridge: OpenReelWatchFoldersBridge }) {
+function FolderCard({ config, status, items, bridge }: { config: VidEditsWatchFolderConfig; status: VidEditsWatchFolderStatus; items: VidEditsWatchItem[]; bridge: VidEditsWatchFoldersBridge }) {
   const t = useT();
   const [error, setError] = useState<string | null>(null);
   const run = useCallback(async (action: () => Promise<unknown>) => {
@@ -147,7 +147,7 @@ function FolderCard({ config, status, items, bridge }: { config: OpenReelWatchFo
 export const WatchFoldersPanel: React.FC = () => {
   const t = useT();
   const bridge = typeof window !== "undefined" ? window.openreel?.watchFolders : undefined;
-  const [snapshot, setSnapshot] = useState<OpenReelWatchFoldersSnapshot | null>(null);
+  const [snapshot, setSnapshot] = useState<VidEditsWatchFoldersSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -175,14 +175,14 @@ export const WatchFoldersPanel: React.FC = () => {
     [bridge],
   );
 
-  if (!bridge) return <p className="text-xs text-fg-2">{t("Watch folders are available in the OpenReel desktop app.")}</p>;
+  if (!bridge) return <p className="text-xs text-fg-2">{t("Watch folders are available in the VidEdits desktop app.")}</p>;
   const folders = snapshot?.folders ?? [];
   return (
     <div className="space-y-4" data-testid="watch-folders-panel">
       <div>
         <span className="block text-sm font-medium text-fg">{t("Watch folders")}</span>
         <span className="mt-0.5 block text-xs text-fg-2">
-          {t("An ingest folder imports media dropped into it into the open project. An export folder renders media dropped into it with a preset. Files are picked up once they stop growing, duplicates are skipped, and watching resumes when OpenReel starts. Progress shows in the background tasks panel.")}
+          {t("An ingest folder imports media dropped into it into the open project. An export folder renders media dropped into it with a preset. Files are picked up once they stop growing, duplicates are skipped, and watching resumes when VidEdits starts. Progress shows in the background tasks panel.")}
         </span>
       </div>
       <ul className="space-y-2" aria-label={t("Watch folders")}>

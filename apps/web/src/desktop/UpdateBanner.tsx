@@ -2,7 +2,7 @@ import type { JSX } from "react";
 import { useEffect, useState } from "react";
 import { Button } from "@openreel/ui";
 
-import type { OpenReelUpdaterStatus } from "../types/global";
+import type { VidEditsUpdaterStatus } from "../types/global";
 import { useT } from "@openreel/i18n/react";
 
 // Notify → (consented) download → install. Subscribes to main-process update
@@ -11,7 +11,7 @@ import { useT } from "@openreel/i18n/react";
 // still protected.
 export function UpdateBanner(): JSX.Element | null {
   const t = useT();
-  const [status, setStatus] = useState<OpenReelUpdaterStatus | null>(null);
+  const [status, setStatus] = useState<VidEditsUpdaterStatus | null>(null);
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
@@ -43,7 +43,7 @@ export function UpdateBanner(): JSX.Element | null {
             {t("Update")} {status.version} {t("available")}
           </span>
           <span className="text-fg-2 font-normal block mt-1 text-xs">
-            {t("A new version of OpenReel is ready to download.")}
+            {t("A new version of VidEdits is ready to download.")}
           </span>
           <div className="mt-3 flex gap-2">
             <Button onClick={() => void window.openreel?.updater.download()} type="button" aria-label={t("Download")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[12px] bg-accent text-accent-fg hover:bg-accent/90">

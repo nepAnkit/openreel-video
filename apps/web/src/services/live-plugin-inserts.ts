@@ -10,7 +10,7 @@ import {
   type Project,
 } from "@openreel/core";
 import { createLiveInsertNode, type LiveInsertNode } from "@openreel/core/audio/native-plugin/live/live-insert-node";
-import type { OpenReelPlughostBridge } from "../types/global";
+import type { VidEditsPlughostBridge } from "../types/global";
 import { getPluginRackPreview } from "./plugin-rack-preview";
 import { readLiveBlockFrames, useLiveInsertState, type LiveInsertStatus } from "./live-plugin-insert-state";
 
@@ -106,7 +106,7 @@ export async function openLiveInsertNode(
   handlers: { onStats?: Parameters<typeof createLiveInsertNode>[1]["onStats"]; onHostStatus?: Parameters<typeof createLiveInsertNode>[1]["onHostStatus"] } = {},
 ): Promise<{ node: LiveInsertNode; sessionId: string; open: { pluginLatencyFrames: number; prefillBlocks: number; blockFrames: number; roundTripMs: { p50: number; p95: number; max: number } } }> {
   const bridge = window.openreel?.plughost;
-  if (!bridge?.liveOpen) throw new Error("live plugin inserts need the OpenReel desktop app");
+  if (!bridge?.liveOpen) throw new Error("live plugin inserts need the VidEdits desktop app");
   const sessionId = `live-${crypto.randomUUID()}`;
   listenForPorts();
   const result = await bridge.liveOpen({
@@ -144,7 +144,7 @@ class LivePluginInserts {
   private playing = false;
   private unsubscribe: (() => void) | null = null;
 
-  private get bridge(): OpenReelPlughostBridge | undefined {
+  private get bridge(): VidEditsPlughostBridge | undefined {
     return window.openreel?.plughost;
   }
 

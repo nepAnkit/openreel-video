@@ -12,7 +12,7 @@ import {
   type CardFs,
   type XmpFields,
 } from "@openreel/core";
-import type { OpenReelBrowserClipRef, OpenReelBrowserEntry, OpenReelBrowserListing, OpenReelMediaBrowserBridge } from "../types/global";
+import type { VidEditsBrowserClipRef, VidEditsBrowserEntry, VidEditsBrowserListing, VidEditsMediaBrowserBridge } from "../types/global";
 import { useProjectStore } from "../stores/project-store";
 import { useSourceMonitorStore } from "../stores/source-monitor-store";
 import { toast } from "../stores/notification-store";
@@ -28,7 +28,7 @@ import { translateNow } from "@openreel/i18n/translate";
 
 export type BrowserBackendKind = "desktop" | "web";
 
-export function desktopBrowserBridge(): OpenReelMediaBrowserBridge | null {
+export function desktopBrowserBridge(): VidEditsMediaBrowserBridge | null {
   return typeof window !== "undefined" && window.openreel?.platform === "desktop" && window.openreel.mediaBrowser ? window.openreel.mediaBrowser : null;
 }
 
@@ -43,7 +43,7 @@ export function browserBackend(): BrowserBackendKind | null {
   return webDirectoryPicker() ? "web" : null;
 }
 
-export const clipRefOf = (entry: OpenReelBrowserEntry): OpenReelBrowserClipRef =>
+export const clipRefOf = (entry: VidEditsBrowserEntry): VidEditsBrowserClipRef =>
   entry.clip
     ? { name: entry.clip.name, kind: entry.clip.kind, segments: entry.clip.segments.map((s) => ({ path: s.path, ...(s.audioPaths ? { audioPaths: s.audioPaths } : {}) })) }
     : { name: entry.name, kind: "file", segments: [{ path: entry.path }] };
@@ -130,7 +130,7 @@ function typeOfName(name: string): "video" | "audio" | "image" | null {
   return null;
 }
 
-function clipToEntry(clip: CardClip): OpenReelBrowserEntry {
+function clipToEntry(clip: CardClip): VidEditsBrowserEntry {
   return {
     id: clip.id,
     kind: "clip",
@@ -143,7 +143,7 @@ function clipToEntry(clip: CardClip): OpenReelBrowserEntry {
   };
 }
 
-async function listWeb(path: string, rawFolders: boolean): Promise<OpenReelBrowserListing> {
+async function listWeb(path: string, rawFolders: boolean): Promise<VidEditsBrowserListing> {
   const parentIndex = path.lastIndexOf("/");
   const parent = parentIndex < 0 ? null : path.slice(0, parentIndex);
   const listed = await webCardFs.list(path);
@@ -154,7 +154,7 @@ async function listWeb(path: string, rawFolders: boolean): Promise<OpenReelBrows
   }
   const visible = listed.filter((e) => !e.name.startsWith("."));
   const { clips, rest } = groupGoProChapters(path, visible, webCardFs.join);
-  const entries: OpenReelBrowserEntry[] = [];
+  const entries: VidEditsBrowserEntry[] = [];
   for (const entry of rest) {
     const full = `${path}/${entry.name}`;
     if (entry.isDir) entries.push({ id: full, kind: "dir", name: entry.name, path: full, size: 0, mtimeMs: entry.mtimeMs });
@@ -175,7 +175,7 @@ async function listWeb(path: string, rawFolders: boolean): Promise<OpenReelBrows
 // Listing, thumbnails, scrubbing
 // ---------------------------------------------------------------------------
 
-export async function listPath(path: string, rawFolders: boolean): Promise<OpenReelBrowserListing> {
+export async function listPath(path: string, rawFolders: boolean): Promise<VidEditsBrowserListing> {
   const desktop = desktopBrowserBridge();
   if (desktop) return desktop.list({ path, rawFolders });
   return listWeb(path, rawFolders);
@@ -183,7 +183,7 @@ export async function listPath(path: string, rawFolders: boolean): Promise<OpenR
 
 const thumbCache = new Map<string, Promise<string | null>>();
 
-async function webThumbnail(entry: OpenReelBrowserEntry): Promise<string | null> {
+async function webThumbnail(entry: VidEditsBrowserEntry): Promise<string | null> {
   const first = entry.clip?.segments[0]?.path ?? entry.path;
   const handle = await webFileHandle(first);
   if (!handle) return null;
@@ -218,7 +218,7 @@ async function webThumbnail(entry: OpenReelBrowserEntry): Promise<string | null>
 }
 
 /** Thumbnail data URL of an entry (cached; null when none can be made: audio, unreadable, unsupported). */
-export function thumbnailFor(entry: OpenReelBrowserEntry): Promise<string | null> {
+export function thumbnailFor(entry: VidEditsBrowserEntry): Promise<string | null> {
   if (entry.kind === "dir" || entry.mediaType === "audio") return Promise.resolve(null);
   const key = `${entry.id}:${entry.mtimeMs}`;
   let hit = thumbCache.get(key);
@@ -234,7 +234,7 @@ export function thumbnailFor(entry: OpenReelBrowserEntry): Promise<string | null
 const scrubCache = new Map<string, Promise<{ duration: number; frames: Array<string | null> } | null>>();
 
 /** Frames spread over the whole clip for hover scrubbing (desktop; the web build does not scrub). */
-export function scrubFramesFor(entry: OpenReelBrowserEntry): Promise<{ duration: number; frames: Array<string | null> } | null> {
+export function scrubFramesFor(entry: VidEditsBrowserEntry): Promise<{ duration: number; frames: Array<string | null> } | null> {
   const desktop = desktopBrowserBridge();
   if (!desktop || entry.mediaType !== "video") return Promise.resolve(null);
   const key = `${entry.id}:${entry.mtimeMs}`;
@@ -258,7 +258,7 @@ async function bridgeBlob(path: string, name: string): Promise<Blob> {
 }
 
 /** Show a browser entry in the Source monitor without importing it. */
-export async function previewEntry(entry: OpenReelBrowserEntry, onImport?: () => void): Promise<boolean> {
+export async function previewEntry(entry: VidEditsBrowserEntry, onImport?: () => void): Promise<boolean> {
   const monitor = useSourceMonitorStore.getState();
   const type = entry.mediaType ?? "video";
   const desktop = desktopBrowserBridge();
@@ -325,7 +325,7 @@ async function webXmpFields(path: string, file: File): Promise<XmpFields | null>
   return xmpFieldsFromPackets(embedded, sidecar);
 }
 
-async function importOne(entry: OpenReelBrowserEntry, onStage: (stage: string) => void): Promise<string[]> {
+async function importOne(entry: VidEditsBrowserEntry, onStage: (stage: string) => void): Promise<string[]> {
   const store = useProjectStore.getState();
   const desktop = desktopBrowserBridge();
   const ids: string[] = [];
@@ -364,11 +364,11 @@ async function importOne(entry: OpenReelBrowserEntry, onStage: (stage: string) =
  * the background-task panel (progress per entry, Cancel stops before the next entry, Retry re-runs only the entries
  * that failed). Each file also appears as its own import row from the media bridge.
  */
-export async function importEntries(entries: readonly OpenReelBrowserEntry[], onStage: (message: string) => void = () => undefined): Promise<ImportReport> {
+export async function importEntries(entries: readonly VidEditsBrowserEntry[], onStage: (message: string) => void = () => undefined): Promise<ImportReport> {
   const importable = entries.filter((e) => e.kind !== "dir");
   const report: ImportReport = { imported: 0, failed: [] };
   if (!importable.length) return report;
-  const failedEntries: OpenReelBrowserEntry[] = [];
+  const failedEntries: VidEditsBrowserEntry[] = [];
   const label = importable.length === 1 ? importable[0].name : `${importable.length} clips`;
   try {
     await backgroundTasks.track(

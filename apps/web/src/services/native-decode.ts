@@ -20,7 +20,7 @@ export const WEB_DECODABLE_CODECS: ReadonlySet<string> = new Set(["h264", "hevc"
 /** Still-image "video" codecs: a picture is never a native-decode candidate. */
 const STILL_CODECS: ReadonlySet<string> = new Set(["png", "gif", "webp", "bmp", "tiff", "jpegls"]);
 
-import type { OpenReelNativeFrame } from "../types/global";
+import type { VidEditsNativeFrame } from "../types/global";
 
 type Bridge = NonNullable<Window["openreel"]>;
 
@@ -72,7 +72,7 @@ export function isNativeCandidate(blobType: string, codec: string, fileName?: st
   return !WEB_DECODABLE_CODECS.has(name) && !STILL_CODECS.has(name);
 }
 
-function toCanvas(frame: OpenReelNativeFrame): OffscreenCanvas {
+function toCanvas(frame: VidEditsNativeFrame): OffscreenCanvas {
   const canvas = new OffscreenCanvas(frame.width, frame.height);
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("No 2D context for a native frame");
@@ -83,7 +83,7 @@ function toCanvas(frame: OpenReelNativeFrame): OffscreenCanvas {
 }
 
 /** The 8-bit canvas of a 16-bit frame (high bytes; the codes themselves ride along in `codes16`). */
-function toCanvas16(frame: OpenReelNativeFrame, codes: Uint16Array): OffscreenCanvas {
+function toCanvas16(frame: VidEditsNativeFrame, codes: Uint16Array): OffscreenCanvas {
   const canvas = new OffscreenCanvas(frame.width, frame.height);
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("No 2D context for a native frame");

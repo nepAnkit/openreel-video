@@ -1,8 +1,8 @@
-import type { OpenReelOllamaProbeResult } from "../types/global";
+import type { VidEditsOllamaProbeResult } from "../types/global";
 
 export const OLLAMA_DETECT_TIMEOUT_MS = 2000;
 
-const NOT_FOUND: OpenReelOllamaProbeResult = { reachable: false, models: [] };
+const NOT_FOUND: VidEditsOllamaProbeResult = { reachable: false, models: [] };
 
 /**
  * Asks the desktop main process whether a local Ollama is running and which models it has. The
@@ -11,8 +11,8 @@ const NOT_FOUND: OpenReelOllamaProbeResult = { reachable: false, models: [] };
  */
 export async function detectOllama(
   timeoutMs = OLLAMA_DETECT_TIMEOUT_MS,
-): Promise<OpenReelOllamaProbeResult> {
-  let probe: (() => Promise<OpenReelOllamaProbeResult>) | undefined;
+): Promise<VidEditsOllamaProbeResult> {
+  let probe: (() => Promise<VidEditsOllamaProbeResult>) | undefined;
   try {
     probe = typeof window !== "undefined" ? window.openreel?.ollama?.probe : undefined;
   } catch {
@@ -23,7 +23,7 @@ export async function detectOllama(
   try {
     const result = await Promise.race([
       probe(),
-      new Promise<OpenReelOllamaProbeResult>((resolve) => {
+      new Promise<VidEditsOllamaProbeResult>((resolve) => {
         timer = setTimeout(() => resolve(NOT_FOUND), timeoutMs);
       }),
     ]);

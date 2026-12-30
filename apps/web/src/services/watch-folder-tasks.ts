@@ -1,12 +1,12 @@
 import { backgroundTasks, type BackgroundTaskInput, type BackgroundTaskStatus } from "@openreel/core/tasks/task-registry";
-import type { OpenReelWatchFoldersSnapshot, OpenReelWatchItem, OpenReelWatchItemState } from "../types/global";
+import type { VidEditsWatchFoldersSnapshot, VidEditsWatchItem, VidEditsWatchItemState } from "../types/global";
 
 /**
  * Mirrors desktop watch-folder activity into the background task panel. The work itself runs in the
  * main process; this only presents it (the only control is Retry on a failed item).
  */
 
-const STATUS: Record<OpenReelWatchItemState, BackgroundTaskStatus> = {
+const STATUS: Record<VidEditsWatchItemState, BackgroundTaskStatus> = {
   detecting: "queued",
   queued: "queued",
   waiting: "queued",
@@ -17,7 +17,7 @@ const STATUS: Record<OpenReelWatchItemState, BackgroundTaskStatus> = {
   cancelled: "cancelled",
 };
 
-const DETAIL: Partial<Record<OpenReelWatchItemState, string>> = {
+const DETAIL: Partial<Record<VidEditsWatchItemState, string>> = {
   detecting: "Waiting for the file to finish copying",
   duplicate: "Duplicate, skipped",
 };
@@ -25,12 +25,12 @@ const DETAIL: Partial<Record<OpenReelWatchItemState, string>> = {
 /** Newest finished items kept in the panel (the main process keeps more; the panel stays short). */
 export const MAX_FINISHED_WATCH_TASKS = 12;
 
-const folderName = (snapshot: OpenReelWatchFoldersSnapshot, id: string): string => {
+const folderName = (snapshot: VidEditsWatchFoldersSnapshot, id: string): string => {
   const folder = snapshot.folders.find((entry) => entry.config.id === id)?.config;
   return folder ? (folder.path.split(/[\\/]/).filter(Boolean).pop() ?? folder.path) : "folder";
 };
 
-function toTask(snapshot: OpenReelWatchFoldersSnapshot, item: OpenReelWatchItem): BackgroundTaskInput {
+function toTask(snapshot: VidEditsWatchFoldersSnapshot, item: VidEditsWatchItem): BackgroundTaskInput {
   const config = snapshot.folders.find((entry) => entry.config.id === item.folderId)?.config;
   const verb = config?.kind === "export" ? "Render" : "Import";
   const paused = config?.paused === true && (item.state === "queued" || item.state === "detecting");
@@ -49,7 +49,7 @@ function toTask(snapshot: OpenReelWatchFoldersSnapshot, item: OpenReelWatchItem)
   };
 }
 
-export function syncWatchFolderTasks(snapshot: OpenReelWatchFoldersSnapshot, retry: (itemId: string) => void): void {
+export function syncWatchFolderTasks(snapshot: VidEditsWatchFoldersSnapshot, retry: (itemId: string) => void): void {
   const active = snapshot.items.filter((item) => item.state === "detecting" || item.state === "queued" || item.state === "waiting" || item.state === "running");
   const finished = snapshot.items.filter((item) => !active.includes(item)).slice(0, MAX_FINISHED_WATCH_TASKS);
   backgroundTasks.syncSource(

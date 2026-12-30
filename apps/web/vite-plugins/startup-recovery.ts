@@ -15,7 +15,7 @@ export function startupRecovery(): Plugin {
         const { code } = await transformWithEsbuild(readFileSync(source, "utf8"), source, {
           loader: "ts", format: "iife", minify: true, target: "es2020", sourcemap: false,
         });
-        const entry = /<script (?=[^>]*type="module")(?=[^>]*src="\/assets\/[^"]+\.js")/;
+        const entry = /<script (?=[^>]*type="module")(?=[^>]*src="[^"]*\/assets\/[^"]+\.js")/;
         if (!entry.test(html)) throw new Error("Could not locate the OpenReel web entry.");
         return html.replace(entry, () => "<script>" + code + "</script>\n    <script data-openreel-entry ");
       },

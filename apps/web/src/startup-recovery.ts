@@ -44,7 +44,7 @@ function showRetry() {
   panel.style.cssText = "position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:#111217;color:#f8f8fa;font:16px system-ui,sans-serif;text-align:center;padding:24px";
   const title = document.createElement("strong");
   title.style.fontSize = "22px";
-  title.textContent = "OpenReel Video";
+  title.textContent = "VidEdits";
   const message = document.createElement("div");
   message.setAttribute("role", "status");
   const button = document.createElement("button");

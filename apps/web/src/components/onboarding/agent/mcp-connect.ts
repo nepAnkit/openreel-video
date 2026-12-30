@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { OpenReelMcpClientStatus, OpenReelMcpStatus } from "../../../types/global";
+import type { VidEditsMcpClientStatus, VidEditsMcpStatus } from "../../../types/global";
 
 const SHIM_PLACEHOLDER = "<path to openreel-mcp shim>";
 const CLIENT_POLL_MS = 3000;
@@ -29,7 +29,7 @@ export function clientConfigJson(shimPath: string): string {
   );
 }
 
-export function directHttpSnippet(status: Pick<OpenReelMcpStatus, "url" | "token"> | null): string {
+export function directHttpSnippet(status: Pick<VidEditsMcpStatus, "url" | "token"> | null): string {
   const url = status?.url || "http://127.0.0.1:<port>/mcp";
   const token = status?.token ? status.token : "<token from Settings > MCP>";
   return [`URL: ${url}`, `Authorization: Bearer ${token}`].join("\n");
@@ -40,12 +40,12 @@ export function doctorCommand(shimPath: string): string {
 }
 
 export interface McpConnection {
-  status: OpenReelMcpStatus | null;
+  status: VidEditsMcpStatus | null;
   /** Live count from a real tools/list; null until known or when the server is not running. */
   toolCount: number | null;
-  clientStatus: OpenReelMcpClientStatus | null;
+  clientStatus: VidEditsMcpClientStatus | null;
   refresh: () => Promise<void>;
-  setStatus: (status: OpenReelMcpStatus) => void;
+  setStatus: (status: VidEditsMcpStatus) => void;
   setToolCount: (count: number | null) => void;
 }
 
@@ -54,9 +54,9 @@ export interface McpConnection {
  * which clients have connected. Polls the client tracker lightly while mounted.
  */
 export function useMcpConnection(): McpConnection {
-  const [status, setStatus] = useState<OpenReelMcpStatus | null>(null);
+  const [status, setStatus] = useState<VidEditsMcpStatus | null>(null);
   const [toolCount, setToolCount] = useState<number | null>(null);
-  const [clientStatus, setClientStatus] = useState<OpenReelMcpClientStatus | null>(null);
+  const [clientStatus, setClientStatus] = useState<VidEditsMcpClientStatus | null>(null);
   const alive = useRef(true);
 
   const refreshClients = useCallback(async () => {
@@ -106,7 +106,7 @@ export function useMcpConnection(): McpConnection {
 }
 
 /** "Waiting for a client…" or "Connected: Claude Code 2.1.0", from the main-side tracker. */
-export function connectionLabel(clientStatus: OpenReelMcpClientStatus | null): {
+export function connectionLabel(clientStatus: VidEditsMcpClientStatus | null): {
   connected: boolean;
   text: string;
 } {

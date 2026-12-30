@@ -21,8 +21,9 @@ followLanguageDictionary();
 const isDesktop =
   typeof window !== "undefined" && window.openreel?.platform === "desktop";
 
-const mobile = !isDesktop && isMobileBrowser(navigator);
-const blocked = mobile || (!isDesktop && !supportsBrowserEditing());
+// VidEdits: no mobile gate. The editor opens on phones with the phone layout.
+const mobile = false;
+const blocked = !isDesktop && !supportsBrowserEditing();
 
 if (!blocked) {
   installRawWorker();

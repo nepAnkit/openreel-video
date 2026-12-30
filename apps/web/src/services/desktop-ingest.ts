@@ -18,7 +18,7 @@ import {
   type RelinkCandidate,
   type RelinkResult,
 } from "@openreel/core";
-import type { OpenReelIngestBridge, OpenReelIngestProject, OpenReelProxyJob } from "../types/global";
+import type { VidEditsIngestBridge, VidEditsIngestProject, VidEditsProxyJob } from "../types/global";
 import { previewProxyCache } from "../stores/preview-proxy-store";
 import { useProjectStore } from "../stores/project-store";
 import { toast } from "../stores/notification-store";
@@ -37,7 +37,7 @@ import { translateNow } from "@openreel/i18n/translate";
 export function desktopIngestAvailable(): boolean {
   return typeof window !== "undefined" && window.openreel?.platform === "desktop" && Boolean(window.openreel.ingest);
 }
-const bridge = (): OpenReelIngestBridge | null => (desktopIngestAvailable() ? (window.openreel!.ingest as OpenReelIngestBridge) : null);
+const bridge = (): VidEditsIngestBridge | null => (desktopIngestAvailable() ? (window.openreel!.ingest as VidEditsIngestBridge) : null);
 
 export { nativePathForFile } from "./native-path";
 
@@ -72,9 +72,9 @@ export interface DesktopCopyReport {
 
 interface DesktopIngestState {
   /** Native proxy jobs by media id (queued, running, failed). Finished jobs are linked and dropped. */
-  jobs: Record<string, OpenReelProxyJob>;
+  jobs: Record<string, VidEditsProxyJob>;
   /** Background copy jobs by media id (queued, running, failed). A verified copy is linked into the project and dropped. */
-  copyJobs: Record<string, OpenReelProxyJob>;
+  copyJobs: Record<string, VidEditsProxyJob>;
   files: Record<string, DesktopFileState>;
   /** Copy-to-project progress by media id. */
   copying: Record<string, number>;
@@ -119,7 +119,7 @@ export function currentProjectPath(): string | null {
   return handle?.kind === "native" && handle.path ? handle.path : null;
 }
 
-function ingestProject(): OpenReelIngestProject {
+function ingestProject(): VidEditsIngestProject {
   const current = project();
   return { projectId: current.id, projectPath: currentProjectPath(), config: current.mediaLibrary.desktopIngest ?? null };
 }
@@ -238,7 +238,7 @@ export function queueDesktopProxies(mediaIds: readonly string[], force = false, 
         ...Object.fromEntries(
           batch.map((entry) => [
             entry.mediaId,
-            { id: `${projectId}:${entry.mediaId}`, projectKey: projectId, mediaId: entry.mediaId, srcPath: entry.srcPath, outDir: "", fileName: "", profile: entry.profile, previewTwin: false, status: "queued", progress: 0, attempts: 0 } satisfies OpenReelProxyJob,
+            { id: `${projectId}:${entry.mediaId}`, projectKey: projectId, mediaId: entry.mediaId, srcPath: entry.srcPath, outDir: "", fileName: "", profile: entry.profile, previewTwin: false, status: "queued", progress: 0, attempts: 0 } satisfies VidEditsProxyJob,
           ]),
         ),
       },
@@ -319,7 +319,7 @@ export async function queueDesktopCopies(mediaIds: readonly string[], options: {
     lastCopy: Object.keys(s.copyJobs).length ? s.lastCopy : null,
     copyJobs: {
       ...s.copyJobs,
-      ...Object.fromEntries(batch.map((entry) => [entry.mediaId, { id: `${projectId}:copy:${entry.mediaId}`, kind: "copy", projectKey: projectId, mediaId: entry.mediaId, srcPath: entry.srcPath, outDir: "", fileName: "", profile: proxyProfile ?? DEFAULT_COPY_PROFILE, previewTwin: false, status: "queued", progress: 0, attempts: 0 } satisfies OpenReelProxyJob])),
+      ...Object.fromEntries(batch.map((entry) => [entry.mediaId, { id: `${projectId}:copy:${entry.mediaId}`, kind: "copy", projectKey: projectId, mediaId: entry.mediaId, srcPath: entry.srcPath, outDir: "", fileName: "", profile: proxyProfile ?? DEFAULT_COPY_PROFILE, previewTwin: false, status: "queued", progress: 0, attempts: 0 } satisfies VidEditsProxyJob])),
     },
   }));
   try {
@@ -334,7 +334,7 @@ export async function queueDesktopCopies(mediaIds: readonly string[], options: {
     if (proxyProfile) {
       // The follow-up proxies are queued in the main process when each copy is verified; show them as waiting now.
       patchState((s) => ({
-        jobs: { ...s.jobs, ...Object.fromEntries(batch.filter((entry) => !s.jobs[entry.mediaId]).map((entry) => [entry.mediaId, { id: `${projectId}:${entry.mediaId}`, projectKey: projectId, mediaId: entry.mediaId, srcPath: entry.srcPath, outDir: "", fileName: "", profile: proxyProfile, previewTwin: false, status: "queued", progress: 0, attempts: 0 } satisfies OpenReelProxyJob])) },
+        jobs: { ...s.jobs, ...Object.fromEntries(batch.filter((entry) => !s.jobs[entry.mediaId]).map((entry) => [entry.mediaId, { id: `${projectId}:${entry.mediaId}`, projectKey: projectId, mediaId: entry.mediaId, srcPath: entry.srcPath, outDir: "", fileName: "", profile: proxyProfile, previewTwin: false, status: "queued", progress: 0, attempts: 0 } satisfies VidEditsProxyJob])) },
       }));
     }
   } catch (error) {
@@ -358,14 +358,14 @@ export async function retryFailedDesktopProxies(): Promise<number> {
   return retried.length;
 }
 
-const isCurrentProject = (job: OpenReelProxyJob): boolean => job.projectKey === project().id;
+const isCurrentProject = (job: VidEditsProxyJob): boolean => job.projectKey === project().id;
 
-function sameRef(item: MediaItem, job: OpenReelProxyJob): boolean {
+function sameRef(item: MediaItem, job: VidEditsProxyJob): boolean {
   return item.proxy?.storage === "path" && item.proxy.path === job.result?.outPath;
 }
 
 /** A native proxy finished: link it to its media (one undo step), load it for preview, tell the queue. */
-async function finalizeJob(job: OpenReelProxyJob): Promise<void> {
+async function finalizeJob(job: VidEditsProxyJob): Promise<void> {
   const api = bridge();
   const result = job.result;
   if (!api || !result || !isCurrentProject(job)) return;
@@ -400,7 +400,7 @@ async function finalizeJob(job: OpenReelProxyJob): Promise<void> {
 }
 
 /** A background copy finished and verified: point the project at the copy (one undo step) and tell the queue. */
-async function finalizeCopyJob(job: OpenReelProxyJob): Promise<void> {
+async function finalizeCopyJob(job: VidEditsProxyJob): Promise<void> {
   const api = bridge();
   const result = job.copyResult;
   if (!api || !result || !isCurrentProject(job)) return;
@@ -436,7 +436,7 @@ async function finalizeCopyJob(job: OpenReelProxyJob): Promise<void> {
 
 export const describeChecksum = (algorithm: string): string => (algorithm === "xxh64" ? "xxHash64" : algorithm === "md5" ? "MD5" : "SHA-256");
 
-function onProxyEvent(event: { type: "update"; job: OpenReelProxyJob } | { type: "removed"; id: string; projectKey: string }): void {
+function onProxyEvent(event: { type: "update"; job: VidEditsProxyJob } | { type: "removed"; id: string; projectKey: string }): void {
   if (event.type === "removed") {
     patchState((s) => ({
       jobs: Object.fromEntries(Object.entries(s.jobs).filter(([, job]) => job.id !== event.id)),

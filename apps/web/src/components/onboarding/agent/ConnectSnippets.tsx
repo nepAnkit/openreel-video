@@ -2,7 +2,7 @@ import React, { useCallback, useId, useRef, useState } from "react";
 import { Check, Copy } from "@/icons/lucide-compat";
 import { cn } from "@openreel/ui";
 import { toast } from "../../../stores/notification-store";
-import type { OpenReelMcpStatus } from "../../../types/global";
+import type { VidEditsMcpStatus } from "../../../types/global";
 import {
   claudeCodeCommand,
   clientConfigJson,
@@ -32,7 +32,7 @@ export async function copyText(value: string, label: string): Promise<boolean> {
 }
 
 interface ConnectSnippetsProps {
-  status: OpenReelMcpStatus | null;
+  status: VidEditsMcpStatus | null;
   /** Re-reads the connection status; offered when the shim path is not known yet. */
   onRetry?: () => void;
   className?: string;
@@ -55,7 +55,7 @@ export const ConnectSnippets: React.FC<ConnectSnippetsProps> = ({ status, onRetr
       shown: claudeCodeCommand(shimPath),
       copy: claudeCodeCommand(shimPath),
       label: "Command",
-      help: "Run this once in a terminal. Claude Code then lists OpenReel as an MCP server.",
+      help: "Run this once in a terminal. Claude Code then lists VidEdits as an MCP server.",
     },
     desktop: {
       shown: clientConfigJson(shimPath),
@@ -136,7 +136,7 @@ export const ConnectSnippets: React.FC<ConnectSnippetsProps> = ({ status, onRetr
         <p className="text-xs text-fg-2">{active.help}</p>
         {!shimPath && tab !== "http" ? (
           <div role="alert" className="flex items-center justify-between gap-3 rounded-md border border-border bg-bg px-3 py-2.5 text-xs text-fg-2">
-            <span>{t("The connection helper is not available yet, so there is no command to copy. Make sure OpenReel finished starting, then try again.")}</span>
+            <span>{t("The connection helper is not available yet, so there is no command to copy. Make sure VidEdits finished starting, then try again.")}</span>
             {onRetry && (
               <button
                 type="button"

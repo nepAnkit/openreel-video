@@ -50,7 +50,7 @@ export const EffectPresetsPanel: React.FC<{
     const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "openreel-effect-presets.json";
+    link.download = "videdits-effect-presets.json";
     link.click();
     URL.revokeObjectURL(url);
   };

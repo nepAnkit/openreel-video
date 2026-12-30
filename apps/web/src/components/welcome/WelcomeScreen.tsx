@@ -103,7 +103,7 @@ const FORMAT_OPTIONS: FormatOption[] = [
   },
 ];
 
-const OpenReelLogo: React.FC<{ className?: string }> = ({ className = "" }) => (
+const VidEditsLogo: React.FC<{ className?: string }> = ({ className = "" }) => (
   <svg
     viewBox="0 0 490 490"
     fill="none"
@@ -363,8 +363,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ initialTab }) => {
   const nativeDownload = isDesktopRuntime() ? window.openreel?.appleSiliconDownload : undefined;
   return (
     <div className="fixed inset-0 z-50 bg-background overflow-hidden">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(34,197,94,0.05),transparent_60%)]" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,rgba(34,197,94,0.03),transparent_50%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(47,127,208,0.05),transparent_60%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,rgba(47,127,208,0.03),transparent_50%)]" />
 
       <div data-testid="welcome-scroller" className="relative h-full overflow-y-auto">
         <div className="flex min-h-full flex-col items-center px-6 py-4">
@@ -377,10 +377,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ initialTab }) => {
             >
               <div className={cn("flex items-center gap-3", compact ? "mb-2" : "mb-6")}>
                 <div className={cn("text-primary", compact ? "w-10 h-10" : "w-12 h-12")}>
-                  <OpenReelLogo className="w-full h-full" />
+                  <VidEditsLogo className="w-full h-full" />
                 </div>
                 <span className="font-semibold text-xl text-text-primary tracking-tight">
-                  Open Reel Video
+                  VidEdits
                 </span>
               </div>
 

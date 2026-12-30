@@ -14,17 +14,17 @@ import {
 import { detectOllama } from "../../../services/ollama-detect";
 import { testAIConnection, type AIConnectionTestResult } from "../../../services/ai-connection-test";
 import { validateAIEndpoint } from "../../../services/agent/direct-llm-transport";
-import type { OpenReelOllamaProbeResult } from "../../../types/global";
+import type { VidEditsOllamaProbeResult } from "../../../types/global";
 import { useT } from "@openreel/i18n/react";
 
 export const KEY_EXPLAINER =
-  "An API key is like a password that lets OpenReel use an AI service. You create one on your provider's website and pay them directly for usage. Check their pricing page. OpenReel never sees your key.";
+  "An API key is like a password that lets VidEdits use an AI service. You create one on your provider's website and pay them directly for usage. Check their pricing page. VidEdits never sees your key.";
 export const PRIVACY_LINE =
   "Your key stays on this computer. Only your prompt and a text summary of your project are sent.";
 
 type OllamaState =
   | { status: "checking" }
-  | { status: "found"; models: OpenReelOllamaProbeResult["models"] }
+  | { status: "found"; models: VidEditsOllamaProbeResult["models"] }
   | { status: "missing" };
 
 function inferChoice(): AIProviderChoiceId {
