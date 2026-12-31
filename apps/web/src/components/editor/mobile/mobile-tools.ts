@@ -24,20 +24,27 @@ export const MOBILE_MAIN_TOOLS: readonly MobileTool[] = [
   { id: "find", label: "Find tool", icon: "search" },
 ];
 
+// Reference order first (Split, Delete, Volume, Background, Speed,
+// Animation), then the remaining clip tools in the scrollable row.
 export const MOBILE_CLIP_TOOLS: readonly MobileTool[] = [
   { id: "split", label: "Split", icon: "split" },
-  { id: "speed", label: "Speed", icon: "speed" },
+  { id: "delete", label: "Delete", icon: "del", danger: true },
   { id: "volume", label: "Volume", icon: "volume" },
-  { id: "animate", label: "Animate", icon: "animate" },
+  { id: "cutout", label: "Background", icon: "person", ai: true },
+  { id: "speed", label: "Speed", icon: "speed" },
+  { id: "animate", label: "Animation", icon: "animate" },
+  { id: "text", label: "Text", icon: "text" },
+  { id: "audio", label: "Audio", icon: "audio" },
+  { id: "effects", label: "Effects", icon: "effects" },
+  { id: "captions", label: "Captions", icon: "captions" },
   { id: "crop", label: "Crop", icon: "crop" },
   { id: "filters", label: "Filters", icon: "filters" },
   { id: "replace", label: "Replace", icon: "replace" },
-  { id: "delete", label: "Delete", icon: "del", danger: true },
 ];
 
 export const MOBILE_TOOL_GROUPS: readonly { title: string; items: readonly MobileTool[] }[] = [
   { title: "Edit", items: [
-    MOBILE_CLIP_TOOLS[0], { id: "trim", label: "Trim", icon: "trim" }, MOBILE_CLIP_TOOLS[1], MOBILE_CLIP_TOOLS[4],
+    { id: "split", label: "Split", icon: "split" }, { id: "trim", label: "Trim", icon: "trim" }, { id: "speed", label: "Speed", icon: "speed" }, { id: "crop", label: "Crop", icon: "crop" },
     { id: "reverse", label: "Reverse", icon: "reverse", keywords: "direction backwards" },
     { id: "freeze", label: "Freeze", icon: "freeze", keywords: "hold frame speed curves" },
     { id: "duplicate", label: "Duplicate", icon: "dup", keywords: "copy" },
@@ -66,10 +73,10 @@ export const MOBILE_TOOL_GROUPS: readonly { title: string; items: readonly Mobil
     { id: "reset-transform", label: "Reset clip transform", icon: "adjust", keywords: "reset transform position scale rotation opacity default" },
     { id: "timeline", label: "Timeline", icon: "trim", keywords: "tracks markers snapping zoom range layers" },
     { id: "chat", label: "AI assist", icon: "sparkle", ai: true, keywords: "editor chat assistant" },
-    MOBILE_CLIP_TOOLS[7],
+    { id: "delete", label: "Delete", icon: "del", danger: true },
   ] },
 ];
 
 export const MOBILE_QUICK_TOOLS = [
-  MOBILE_CLIP_TOOLS[0], MOBILE_MAIN_TOOLS[3], MOBILE_CLIP_TOOLS[1], MOBILE_TOOL_GROUPS[2].items[0],
+  MOBILE_CLIP_TOOLS[0], MOBILE_MAIN_TOOLS[3], MOBILE_CLIP_TOOLS[4], MOBILE_TOOL_GROUPS[2].items[0],
 ] as const;

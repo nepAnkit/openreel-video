@@ -62,6 +62,18 @@ describe("phone timeline navigation", () => {
     expect(useTimelineStore.getState().isScrubbing).toBe(false);
   });
 
+  it("does not snap the strip back when a finger drag only changes scrollX", () => {
+    const hook = mount();
+    expect(viewport.current.scrollLeft).toBe(144);
+    // Native touch scrolling fires scroll (setScrollX) before scrubbing
+    // claims it; the follow effect must not cancel the drag.
+    act(() => { viewport.current.scrollLeft = 240; useTimelineStore.getState().setScrollX(240); });
+    expect(viewport.current.scrollLeft).toBe(240);
+    act(() => hook.result.current(240));
+    expect(useTimelineStore.getState().playheadPosition).toBe(10);
+    expect(useTimelineStore.getState().isScrubbing).toBe(true);
+  });
+
   it("anchors two-finger zoom at the playhead and bounds its scale", () => {
     const hook = mount();
     const touches = (distance: number) => [{ clientX: 0, clientY: 20 }, { clientX: distance, clientY: 20 }];

@@ -18,7 +18,6 @@ import { useLatch } from "./use-latch";
 import { PanelErrorBoundary } from "../ErrorBoundary";
 import { useTourHostRequested } from "./tour/tour-launch";
 import { useProjectStore, registerSmoothKeyframeRefresh } from "../../stores/project-store";
-import { useEditorWorkspaceStore } from "../../stores/editor-workspace-store";
 import { useUIStore } from "../../stores/ui-store";
 import { useAudioChannelsStore } from "../../stores/audio-channels-store";
 import {
@@ -102,7 +101,6 @@ const COMPACT_TIMELINE_VH = 80;
 
 // The reference rail has 52 px of content plus its 1 px separator.
 const RAIL_WIDTH = 53;
-const EASY_RAIL_WIDTH = 76;
 
 const MIN_STAGE_W = 380;
 const RESIZE_HANDLE = 1;
@@ -173,9 +171,6 @@ export const EditorInterface: React.FC = () => {
   const t = useT();
   const compact = useCompactEditor();
   const phone = usePhoneEditor();
-  const uiMode = useEditorWorkspaceStore((s) => s.uiMode);
-  const easy = uiMode === "easy";
-  const railWidth = easy ? EASY_RAIL_WIDTH : RAIL_WIDTH;
   const tourRequested = useTourHostRequested();
   const tourHostWanted = tourRequested || (typeof window !== "undefined" && window.openreel?.platform !== "desktop");
   const [compactPanel, setCompactPanel] = useState<"timeline" | "media" | "inspector" | "chat">("timeline");
@@ -455,13 +450,13 @@ export const EditorInterface: React.FC = () => {
         const maxByStage =
           rect.width - RAIL_WIDTH - inspectorRef.current - 2 * RESIZE_HANDLE - MIN_STAGE_W;
         setMediaWidth(
-          clamp(e.clientX - rect.left - railWidth, MIN_MEDIA_W, Math.min(MAX_MEDIA_W, maxByStage)),
+          clamp(e.clientX - rect.left - RAIL_WIDTH, MIN_MEDIA_W, Math.min(MAX_MEDIA_W, maxByStage)),
         );
         return;
       }
       if (target === "inspector") {
         const maxByStage =
-          rect.width - railWidth - leftWidth - 2 * RESIZE_HANDLE - MIN_STAGE_W;
+          rect.width - RAIL_WIDTH - leftWidth - 2 * RESIZE_HANDLE - MIN_STAGE_W;
         setInspectorWidth(
           clamp(
             rect.right - e.clientX,
@@ -474,12 +469,12 @@ export const EditorInterface: React.FC = () => {
       if (target === "chat") {
         const maxByStage =
           rect.width -
-          railWidth - inspectorRef.current -
+          RAIL_WIDTH - inspectorRef.current -
           2 * RESIZE_HANDLE -
           MIN_STAGE_W;
         setChatWidth(
           clamp(
-            e.clientX - rect.left - railWidth,
+            e.clientX - rect.left - RAIL_WIDTH,
             MIN_CHAT_W,
             Math.min(MAX_CHAT_W, maxByStage),
           ),
@@ -503,7 +498,7 @@ export const EditorInterface: React.FC = () => {
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", onUp);
     };
-  }, [setMediaWidth, setInspectorWidth, setChatWidth, setTimelineVh, railWidth]);
+  }, [setMediaWidth, setInspectorWidth, setChatWidth, setTimelineVh]);
 
   // Reflect resized panel sizes back into CSS variables so child styles
   // (timeline header padding, etc.) can react.
@@ -551,17 +546,22 @@ export const EditorInterface: React.FC = () => {
   const gridStyle: React.CSSProperties = compact
     ? {
         gridTemplateColumns: "minmax(0, 1fr)",
+        // Phone simple layout (CapCut-style): preview takes all spare
+        // height, labelled tool row under it, compact timeline strip at
+        // the bottom. Library/inspector panels replace the strip taller.
         gridTemplateRows: phone
           ? compactPanel === "media"
-            ? "minmax(0, 1fr)"
-            : "calc(var(--phone-preview-height, 219px) + 70px) minmax(0, 1fr)"
+            ? "minmax(0, 1fr) auto 48px minmax(0, 46%)"
+            : compactPanel === "timeline"
+              ? "minmax(0, 1fr) auto 208px"
+              : "minmax(0, 1fr) auto minmax(0, 52%)"
           : compactPanel === "media" ? "minmax(180px, 40%) 48px minmax(0, 1fr)" : "minmax(220px, 48%) minmax(0, 1fr)",
-        gridTemplateAreas: phone && compactPanel === "media"
-          ? "'media'"
+        gridTemplateAreas: phone
+          ? compactPanel === "media" ? "'stage' 'tools' 'media'" : `'stage' 'tools' '${compactPanel}'`
           : compactPanel === "media" ? "'stage' 'rail' 'media'" : `'stage' '${compactPanel}'`,
       }
     : {
-        gridTemplateColumns: `${railWidth}px ${chatVisible ? chatWidth : mediaWidth}px ${RESIZE_HANDLE}px minmax(0, 1fr) ${RESIZE_HANDLE}px ${inspectorWidth}px`,
+        gridTemplateColumns: `${RAIL_WIDTH}px ${chatVisible ? chatWidth : mediaWidth}px ${RESIZE_HANDLE}px minmax(0, 1fr) ${RESIZE_HANDLE}px ${inspectorWidth}px`,
         gridTemplateRows: `minmax(0, 1fr) ${RESIZE_HANDLE}px ${effectiveTimelineVh}vh`,
         gridTemplateAreas: chatVisible
           ? "'rail chat mh stage ih inspector' 'th th th th th th' 'timeline timeline timeline timeline timeline timeline'"
@@ -572,9 +572,8 @@ export const EditorInterface: React.FC = () => {
     <div
       ref={rootRef}
       data-compact-panel={compact ? compactPanel : undefined}
-      data-ui-mode={uiMode}
       data-platform={phone ? /Android/i.test(navigator.userAgent) ? "android" : "ios" : undefined}
-      className={`editor-shell w-full h-full bg-bg text-fg overflow-hidden font-sans select-none relative z-20 flex flex-col ${compact ? "editor-compact" : ""} ${phone ? "editor-phone" : ""} ${easy ? "editor-easy" : "editor-advanced"}`}
+      className={`editor-shell w-full h-full bg-bg text-fg overflow-hidden font-sans select-none relative z-20 flex flex-col ${compact ? "editor-compact" : ""} ${phone ? "editor-phone" : ""}`}
     >
       <Toolbar />
       <ProjectLockBanner />
@@ -619,7 +618,6 @@ export const EditorInterface: React.FC = () => {
         </div>
 
         <div
-          hidden={phone && compactPanel === "media"}
           className="editor-stage relative bg-stage-bg min-w-0 min-h-0 overflow-hidden workspace-surface"
           style={{ gridArea: "stage" }}
         >
@@ -703,6 +701,12 @@ export const EditorInterface: React.FC = () => {
           <span className="w-10 h-1 rounded-full bg-transparent group-hover/h:bg-accent/40 transition-colors" />
         </div>
 
+        {phone && (
+          <div style={{ gridArea: "tools" }} className="min-w-0">
+            <React.Suspense fallback={<div style={{ height: 66 }} role="status" aria-label={t("Loading mobile tools")}/>}><MobileEditorTools onPanel={openCompactPanel}/></React.Suspense>
+          </div>
+        )}
+
         <div
           id="editor-panel-timeline"
           hidden={compact && compactPanel !== "timeline"}
@@ -757,7 +761,6 @@ export const EditorInterface: React.FC = () => {
         </footer>
       )}
 
-      {phone && <React.Suspense fallback={<div style={{ height: 66, flexShrink: 0 }} role="status" aria-label={t("Loading mobile tools")}/>}><MobileEditorTools onPanel={openCompactPanel}/></React.Suspense>}
       {compact && !phone && (
         <nav aria-label={t("Editor workspace")} className="editor-workspace-tabs">
           {([

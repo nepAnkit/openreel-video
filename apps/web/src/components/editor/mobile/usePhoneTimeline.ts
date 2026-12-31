@@ -41,13 +41,21 @@ export function usePhoneTimeline(
   }, [phone, viewport, endScroll]);
 
   useLayoutEffect(() => {
+    let lastPlayhead: number | null = null; // first follow() always centers
     const follow = () => {
       const element = viewport.current;
       if (!element) return;
       const state = useTimelineStore.getState();
       const target = state.playheadPosition * state.pixelsPerSecond;
+      const playheadMoved = lastPlayhead === null || Math.abs(state.playheadPosition - lastPlayhead) > 0.0001;
+      lastPlayhead = state.playheadPosition;
       if (phone) {
         if (scrolling.current || pinching.current) return;
+        // A scrollX-only change with a stationary playhead is the user's
+        // finger dragging the strip. Never snap it back to the playhead;
+        // the scroll handler turns that drag into scrubbing.
+        if (!playheadMoved && state.playbackState !== "playing"
+          && Math.abs(element.scrollLeft - target) > 1) return;
         element.scrollLeft = target;
         if (Math.abs(state.scrollX - target) > 0.5) state.setScrollX(target);
       } else if (state.playbackState === "playing") {

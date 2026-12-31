@@ -82,7 +82,7 @@ describe("mobile editing tools", () => {
     useProjectStore.getState().actionHistory.clear();
     render(<MobileEditorTools onPanel={vi.fn()}/>);
     expect(screen.getByText("Clip 1 of 1 · Golden Hour")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Animate" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Animation" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Volume" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(useProjectStore.getState().getTextClip(title!.id)).toBeUndefined());

@@ -1628,8 +1628,11 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
             {...navTools.handlers}
             className="workspace-timeline-scroll flex-1 bg-background relative overflow-auto custom-scrollbar"
             onScroll={(e) => {
-              setScrollX(e.currentTarget.scrollLeft);
+              // Phone scrubbing must claim the scroll before setScrollX
+              // notifies subscribers: the playhead-follow effect would
+              // otherwise snap scrollLeft back and cancel the finger drag.
               onPhoneScroll(e.currentTarget.scrollLeft);
+              setScrollX(e.currentTarget.scrollLeft);
               const nextScrollTop = e.currentTarget.scrollTop;
               const headers = trackHeadersRef.current;
               if (headers && Math.abs(headers.scrollTop - nextScrollTop) > 0.5) {

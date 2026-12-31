@@ -123,8 +123,24 @@ export function MobileProjectHome({ initialTab }: { initialTab?: "templates" | "
       navigate("editor");
       for (const file of files) {
         if (useProjectStore.getState().project.id !== projectId) break;
+        const before = new Set(useProjectStore.getState().project.mediaLibrary.items.map(item => item.id));
         const result = await useProjectStore.getState().importMedia(file);
-        if (!result.success) toast.error(translateNow("Could not import {name}", { name: file.name }), result.error?.message);
+        if (!result.success) { toast.error(translateNow("Could not import {name}", { name: file.name }), result.error?.message); continue; }
+        // CapCut-style: picked media lands straight on the timeline,
+        // appended after whatever is already there.
+        const state = useProjectStore.getState();
+        const item = state.project.mediaLibrary.items.find(entry => !before.has(entry.id));
+        if (item && state.project.id === projectId) {
+          // Match the canvas to the first clip so vertical video fills
+          // the phone preview instead of pillarboxing in 16:9.
+          const w = item.metadata?.width, h = item.metadata?.height;
+          if (state.project.timeline.duration === 0 && w && h) {
+            const format = h > w ? { width: 1080, height: 1920 }
+              : w === h ? { width: 1080, height: 1080 } : { width: 1920, height: 1080 };
+            await state.updateSettings(format);
+          }
+          await useProjectStore.getState().placeMediaClip(item.id, undefined, useProjectStore.getState().project.timeline.duration);
+        }
       }
     } catch { toast.error(translateNow("Could not start the project"), translateNow("Your current project is still available. Try again.")); }
     finally { operation.current = false; setOpening(null); }
@@ -170,7 +186,7 @@ export function MobileProjectHome({ initialTab }: { initialTab?: "templates" | "
           <Input ref={fileInput} className="sr-only" type="file" tabIndex={-1} multiple accept="video/*,image/*" aria-label={t("Media for a new project")} onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ""; void importFiles(files); }}/>
           <div className="mobile-project-quick">
             <Button variant="ghost" disabled={opening !== null} onClick={() => void openEditor("record")}><span><MobileHomeIcon name="record"/></span><strong>{t("Record")}</strong><small>{t("Camera or screen")}</small></Button>
-            <Button variant="ghost" disabled={opening !== null} className="is-ai" onClick={() => void openEditor("ai")}><span><MobileHomeIcon name="ai"/></span><strong>{t("AI edit")}</strong><small>{t("API key needed")}</small></Button>
+            <Button variant="ghost" disabled={opening !== null} className="is-ai" onClick={() => void openEditor("ai")}><span><MobileHomeIcon name="ai"/></span><strong>{t("AI edit")}</strong><small>{t("Describe it, we cut it")}</small></Button>
             <Button variant="ghost" onClick={() => setTab("templates")}><span><MobileHomeIcon name="templates"/></span><strong>{t("Templates")}</strong><small>{t("Swap in your clips")}</small></Button>
           </div>
           <section className="mobile-project-drafts" aria-label={t("Drafts")}>

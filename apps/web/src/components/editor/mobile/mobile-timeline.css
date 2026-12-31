@@ -57,3 +57,21 @@
 .mobile-track-layers-popover [data-track-layer-actions] { flex: 0 0 100%; flex-wrap: wrap; opacity: 1; }
 .mobile-timeline-advanced-popover .workspace-timeline-advanced { max-width: 100%; padding: 0; overflow: visible; }
 .mobile-timeline-advanced-popover .workspace-timeline-advanced .ml-auto { margin-left: 0; flex-wrap: wrap; gap: 8px; }
+
+/* Scrubbing is native horizontal scrolling of the strip: let the browser
+   own the gesture on the container, clips and ruler. */
+.editor-phone [data-phone-timeline] [data-testid="timeline-tracks-scroll"] {
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: auto;
+}
+.editor-phone [data-phone-timeline] [data-timeline-clip] { touch-action: pan-x pan-y; }
+.editor-phone [data-phone-timeline] [data-timeline-ruler] { touch-action: pan-x; }
+/* Reference add button: red rounded square fixed at the strip's left. */
+.editor-phone [data-phone-timeline] .mobile-timeline-add {
+  top: 58px; left: 10px; right: auto;
+  width: 46px; min-width: 46px; height: 46px; min-height: 46px;
+  border-radius: 13px; background: #e5484d; color: #fff;
+  box-shadow: 0 2px 10px #0009;
+}
+.editor-phone[data-platform="android"] [data-phone-timeline] .mobile-timeline-add { border-radius: 13px; }
