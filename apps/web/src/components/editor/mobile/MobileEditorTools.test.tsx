@@ -39,13 +39,12 @@ describe("mobile editing tools", () => {
     useProjectStore.getState().actionHistory.clear();
     selectVideo();
     render(<MobileEditorTools onPanel={vi.fn()}/>);
-    fireEvent.click(screen.getByRole("button", { name: "Back to main tools" }));
-    fireEvent.click(screen.getByRole("button", { name: "Find tool" }));
+    act(() => { window.dispatchEvent(new Event("videdits:find-tool")); });
     fireEvent.change(screen.getByRole("textbox", { name: "Search tools" }), { target: { value: "reset transform" } });
     fireEvent.click(screen.getByRole("button", { name: "Reset clip transform" }));
     await waitFor(() => expect(useProjectStore.getState().getClip("video")?.transform.position).toEqual({ x: 0, y: 0 }));
-    fireEvent.click(screen.getByRole("button", { name: "Find tool" }));
-    expect(screen.getByRole("button", { name: "Reset clip transform" })).toBeDisabled();
+    act(() => { window.dispatchEvent(new Event("videdits:find-tool")); });
+    expect(screen.getByRole("button", { name: "Reset clip transform" })).toHaveAttribute("aria-disabled", "true");
     await act(async () => { await useProjectStore.getState().undo(); });
     expect(useProjectStore.getState().getClip("video")?.transform.position).toEqual({ x: 20, y: -8 });
     expect(useProjectStore.getState().canUndo()).toBe(false);
@@ -64,13 +63,13 @@ describe("mobile editing tools", () => {
     const project = useProjectStore.getState().project;
     useProjectStore.setState({ project: { ...project, timeline: { ...project.timeline, tracks: project.timeline.tracks.map(t => ({ ...t, locked: t.id === "dialogue" })) } } });
     render(<MobileEditorTools onPanel={vi.fn()}/>);
-    expect(screen.getByRole("button", { name: "Split" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Split" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Delete" })).toHaveAttribute("aria-disabled", "true");
     act(() => { useEditorWorkspaceStore.getState().setLinkedSelection(false); useTimelineStore.setState({ playheadPosition: 0 }); });
-    expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Split" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Delete" })).not.toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Split" })).toHaveAttribute("aria-disabled", "true");
     act(() => useUIStore.getState().setExportState({ isExporting: true, progress: 0, phase: "encoding" }));
-    expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Delete" })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("keeps text overlays editable, deletes them through history, and restores with Undo", async () => {
@@ -81,13 +80,43 @@ describe("mobile editing tools", () => {
     useUIStore.getState().select({ type: "text-clip", id: title!.id, trackId: "titles" });
     useProjectStore.getState().actionHistory.clear();
     render(<MobileEditorTools onPanel={vi.fn()}/>);
-    expect(screen.getByText("Clip 1 of 1 · Golden Hour")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Animation" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Volume" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Animations" })).not.toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Volume" })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(useProjectStore.getState().getTextClip(title!.id)).toBeUndefined());
     await act(async () => { expect((await useProjectStore.getState().undo()).success).toBe(true); });
     expect(useProjectStore.getState().getTextClip(title!.id)?.text).toBe("Golden Hour");
   });
 
+});
+
+describe("mobile dock levels and sheets", () => {
+  it("shows the root dock in order and swaps to clip tools on selection", () => {
+    render(<MobileEditorTools onPanel={vi.fn()}/>);
+    const root = screen.getAllByRole("button").map(button => button.textContent);
+    expect(root.slice(0, 6)).toEqual(["Edit", "Audio", "Text", "Effects", "Overlay", "Captions"]);
+    act(() => selectVideo());
+    expect(screen.getByRole("button", { name: "Split" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Back to main tools" })).toBeInTheDocument();
+  });
+
+  it("opens a volume sheet with a slider instead of the desktop inspector", async () => {
+    selectVideo();
+    const onPanel = vi.fn();
+    render(<MobileEditorTools onPanel={onPanel}/>);
+    fireEvent.click(screen.getByRole("button", { name: "Volume" }));
+    expect(screen.getByRole("dialog", { name: "Volume" })).toBeInTheDocument();
+    expect(screen.getByRole("slider", { name: "Volume" })).toBeInTheDocument();
+    expect(onPanel).not.toHaveBeenCalledWith("inspector");
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("dialog", { name: "Volume" })).not.toBeInTheDocument();
+  });
+
+  it("walks group levels with the back chevron", () => {
+    render(<MobileEditorTools onPanel={vi.fn()}/>);
+    fireEvent.click(screen.getByRole("button", { name: "Audio" }));
+    expect(screen.getByRole("button", { name: "Music" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+  });
 });

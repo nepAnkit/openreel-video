@@ -29,7 +29,11 @@ export function MobileEditorHeader({onAI, onExport, menu, exportControl, exportL
     <div className="mobile-editor-title">
       <ProjectSwitcher menuContent={menu} trigger={<Button variant="ghost" aria-label={t("Project menu")} className="mobile-editor-title-button"><strong>{project.name}</strong><span>{Math.min(project.settings.width, project.settings.height)}p · {project.settings.frameRate} {t("fps ·")} <WorkspaceSaveStatus/></span></Button>}/>
     </div>
+    <Button variant="ghost" size="icon" className="mobile-editor-icon-button" aria-label={t("Find tool")}
+      onClick={() => window.dispatchEvent(new Event("videdits:find-tool"))}><MobileEditorIcon name="search" size={20}/></Button>
     {showAI && <Button className="mobile-editor-ai" aria-label={t("AI assist")} onClick={onAI}><MobileEditorIcon name="sparkle" size={15}/>AI</Button>}
+    <Button variant="ghost" className="mobile-editor-resolution" aria-label={t("Export settings")}
+      onClick={onExport}>{Math.min(project.settings.width, project.settings.height) >= 2160 ? "4K" : `${Math.min(project.settings.width, project.settings.height)}P`} ▾</Button>
     {exportControl ?? <Button className="mobile-editor-export" disabled={exportDisabled} onClick={onExport}>{exportLabel}</Button>}
   </div>;
 }

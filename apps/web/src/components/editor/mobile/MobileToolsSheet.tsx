@@ -33,10 +33,10 @@ export function MobileToolsSheet({ open, onOpenChange, onTool, unavailable = [],
       <ScrollArea className="mobile-sheet-scroll">
         <div className="mobile-tools-content">
           <label className="mobile-tools-search"><MobileEditorIcon name="search" size={18}/><Input aria-label={t("Search tools")} placeholder={t("Search tools, e.g. “remove background”")} value={query} onChange={event => setQuery(event.currentTarget.value)}/></label>
-          {!query.trim() && <div className="mobile-recent-tools"><span>{recent.length ? t("Recent") : t("Quick access")}</span>{shortcuts.map(tool => <Button variant="ghost" key={tool.id} disabled={unavailable.includes(tool.id)} onClick={() => choose(tool.id)}>{t(tool.label)}</Button>)}</div>}
+          {!query.trim() && <div className="mobile-recent-tools"><span>{recent.length ? t("Recent") : t("Quick access")}</span>{shortcuts.map(tool => <Button variant="ghost" key={tool.id} aria-disabled={unavailable.includes(tool.id) || undefined} onClick={() => choose(tool.id)}>{t(tool.label)}</Button>)}</div>}
           {groups.map(group => <section key={group.title} aria-label={t(group.title)} className="mobile-tool-group"><h3>{t(group.title)}</h3><div className="mobile-tool-grid">{group.items.map(tool => <Button
             key={tool.id} variant="ghost" className={`mobile-tool-tile ${tool.ai ? "is-ai" : ""} ${tool.danger ? "is-danger" : ""}`}
-            disabled={unavailable.includes(tool.id)} onClick={() => choose(tool.id)}
+            aria-disabled={unavailable.includes(tool.id) || undefined} onClick={() => choose(tool.id)}
           ><span className="mobile-tool-tile-icon"><MobileEditorIcon name={tool.icon}/></span><span>{t(tool.label)}</span></Button>)}</div></section>)}
           {!groups.length && <p className="mobile-tools-empty" role="status">{t("No tools found. Try another name, such as captions, shaders or audio.")}</p>}
         </div>

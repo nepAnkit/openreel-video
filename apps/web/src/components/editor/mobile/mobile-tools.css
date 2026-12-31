@@ -72,3 +72,35 @@
 .mobile-tool-dock .mobile-tool-row { touch-action: pan-x; -webkit-overflow-scrolling: touch; }
 .mobile-tool-dock .mobile-tool-button { flex: 0 0 64px; }
 .mobile-tool-dock:not(.has-selection) .mobile-tool-button { flex: 1 1 0; min-width: 58px; }
+
+/* CapCraft-style dock: fixed bottom bar, back chevron pinned left. */
+.mobile-tool-dock {
+  display: flex; align-items: stretch;
+  height: calc(70px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: #141518; border-top: 1px solid #232529;
+}
+.mobile-tool-dock.is-clip, .mobile-tool-dock.is-group { background: #1d1f24; }
+.mobile-tool-dock .mobile-tool-row { flex: 1; min-width: 0; height: 100%; padding: 0 2px; }
+.mobile-tool-dock .mobile-tool-button {
+  flex: 0 0 60px; min-width: 60px; height: 100%;
+  border: 0; background: transparent; color: #c4c6cc; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 6px 0; font: inherit;
+}
+.mobile-tool-dock .mobile-tool-row.is-spread .mobile-tool-button { flex: 1 1 0; min-width: 0; }
+.mobile-tool-dock .mobile-tool-label { font-size: 10px; font-weight: 500; white-space: nowrap; }
+.mobile-tool-dock .mobile-tool-button.is-unavailable { color: #5b5e66; }
+.mobile-tool-dock .mobile-tool-button.is-danger { color: #f27b7f; }
+.mobile-tool-dock .mobile-dock-back {
+  flex: 0 0 36px; align-self: center; height: 56px; margin-left: 6px;
+  border: 0; border-radius: 8px; background: #33363d; color: #fff; cursor: pointer;
+  display: grid; place-items: center; padding: 0;
+}
+.editor-phone[data-platform="android"] .mobile-tool-dock { height: calc(70px + env(safe-area-inset-bottom, 0px)); background: #141518; }
+.editor-phone[data-platform="android"] .mobile-tool-dock.is-clip,
+.editor-phone[data-platform="android"] .mobile-tool-dock.is-group { background: #1d1f24; }
+.editor-phone[data-platform="android"] .mobile-tool-row { height: 100%; }
+.editor-phone[data-platform="android"] .mobile-tool-button { padding-top: 6px; }
+.editor-phone[data-platform="android"] .mobile-tool-icon { width: auto; height: 26px; border-radius: 0; background: transparent; }
+.editor-phone[data-platform="android"] .mobile-tool-label { font-size: 10px; }

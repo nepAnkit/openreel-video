@@ -550,15 +550,17 @@ export const EditorInterface: React.FC = () => {
         // Phone simple layout (CapCut-style): preview takes all spare
         // height, labelled tool row under it, compact timeline strip at
         // the bottom. Library/inspector panels replace the strip taller.
+        // Phone stack: preview flexes, timeline keeps about a third of
+        // the screen, dock pinned at the bottom. Library/inspector (only
+        // reached from Find tool now) take the timeline's place as a tall
+        // sheet while the dock stays put.
         gridTemplateRows: phone
-          ? compactPanel === "media"
-            ? "minmax(0, 1fr) auto 48px minmax(0, 46%)"
-            : compactPanel === "timeline"
-              ? "minmax(0, 1fr) auto 208px"
-              : "minmax(0, 1fr) auto minmax(0, 52%)"
+          ? compactPanel === "timeline"
+            ? "minmax(0, 1fr) minmax(236px, 33dvh) auto"
+            : "minmax(0, 1fr) minmax(0, 52dvh) auto"
           : compactPanel === "media" ? "minmax(180px, 40%) 48px minmax(0, 1fr)" : "minmax(220px, 48%) minmax(0, 1fr)",
         gridTemplateAreas: phone
-          ? compactPanel === "media" ? "'stage' 'tools' 'media'" : `'stage' 'tools' '${compactPanel}'`
+          ? `'stage' '${compactPanel === "chat" ? "timeline" : compactPanel}' 'tools'`
           : compactPanel === "media" ? "'stage' 'rail' 'media'" : `'stage' '${compactPanel}'`,
       }
     : {
@@ -705,7 +707,7 @@ export const EditorInterface: React.FC = () => {
 
         {phone && (
           <div style={{ gridArea: "tools" }} className="min-w-0">
-            <React.Suspense fallback={<div style={{ height: 66 }} role="status" aria-label={t("Loading mobile tools")}/>}><MobileEditorTools onPanel={openCompactPanel}/></React.Suspense>
+            <React.Suspense fallback={<div style={{ height: 70 }} role="status" aria-label={t("Loading mobile tools")}/>}><MobileEditorTools onPanel={openCompactPanel}/></React.Suspense>
           </div>
         )}
 
