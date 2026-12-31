@@ -10,6 +10,7 @@ import { getEditableTimelineSelection } from "../../../utils/linked-timeline-sel
 import { getTimelineItemRanges } from "../../../utils/timeline-item-actions";
 import { editTimelineSelection } from "../../../services/linked-timeline-edit";
 import { toast } from "../../../stores/notification-store";
+import { importFilesToTimeline } from "../../../services/import-to-timeline";
 import { canResetClipTransform, resetClipTransform } from "../../../services/reset-clip-transform";
 import { MobileToolDock } from "./MobileToolDock";
 import { MobileToolsSheet } from "./MobileToolsSheet";
@@ -43,6 +44,7 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const replacementInput = useRef<HTMLInputElement>(null);
+  const addInput = useRef<HTMLInputElement>(null);
   const [replacement, setReplacement] = useState<{ projectId: string; mediaId: string; name: string; uses: number; accept: string } | null>(null);
   const fullProject = useMemo(() => {
     const current = useProjectStore.getState();
@@ -95,6 +97,7 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
 
   const onTool = (id: MobileToolId) => {
     if (unavailable.includes(id)) return;
+    if (id === "add") { addInput.current?.click(); return; }
     if (id === "find" || id === "edit") { setToolsOpen(true); return; }
     setRecent(previous => [id, ...previous.filter(item => item !== id)].slice(0, 4));
     if (id === "timeline" || id === "chat" || id === "inspector") { onPanel(id); return; }
@@ -157,6 +160,9 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
     finally { busyRef.current = false; setBusy(false); }
   };
   return <>
+    <input ref={addInput} type="file" className="sr-only" tabIndex={-1} multiple accept="video/*,image/*,audio/*"
+      aria-label={t("Add video, photo or audio")}
+      onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ""; if (files.length) { onPanel("timeline"); void importFilesToTimeline(files); } }}/>
     <MobileToolDock selectionTitle={dismissedSelection === selection ? undefined : selectionTitle} onTool={onTool} unavailable={unavailable}
       onBack={() => { setDismissedSelection(selection); onPanel("timeline"); }} onDone={() => { useUIStore.getState().clearSelection(); onPanel("timeline"); }}/>
     <MobileToolsSheet open={toolsOpen} onOpenChange={setToolsOpen} onTool={onTool} unavailable={unavailable} recent={recent}/>

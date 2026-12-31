@@ -2,10 +2,11 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   Button, Input, ScrollArea, DropdownMenu, DropdownMenuTrigger,
   DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator,
+  Dialog, DialogContent, DialogDescription, DialogTitle,
 } from "@openreel/ui";
 import { useT } from "@openreel/i18n/react";
 import { translateNow } from "@openreel/i18n/translate";
-import { Film, PlayCircle, LoaderCircle } from "lucide-react";
+import { Film, PlayCircle, LoaderCircle, Trash2 } from "lucide-react";
 import { MobileHomeIcon } from "./MobileHomeIcon";
 import { checkForRecovery, autoSaveManager, type AutoSaveMetadata } from "../../services/auto-save";
 import { saveCurrentProjectForReplacement } from "../../services/project-replacement";
@@ -56,6 +57,8 @@ export function MobileProjectHome({ initialTab }: { initialTab?: "templates" | "
   const [showAll, setShowAll] = useState(false);
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
+  const [deleting, setDeleting] = useState<AutoSaveMetadata | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const operation = useRef(false);
   const { navigate } = useRouter();
@@ -159,7 +162,20 @@ export function MobileProjectHome({ initialTab }: { initialTab?: "templates" | "
     } catch { toast.error(translateNow("Could not open this draft"), translateNow("Try opening it again.")); }
     finally { operation.current = false; setOpening(null); }
   };
-  const matching = saves.filter(save => save.projectName.toLowerCase().includes(query.trim().toLowerCase()));
+  const deleteDraft = async () => {
+    if (!deleting || deleteBusy) return;
+    setDeleteBusy(true);
+    try {
+      await autoSaveManager.clearProjectSaves(deleting.projectId);
+      setSaves(prev => prev.filter(save => save.projectId !== deleting.projectId));
+      setDeleting(null);
+      toast.success(translateNow("Draft deleted"));
+    } catch {
+      toast.error(translateNow("Could not delete this draft"), translateNow("Try again."));
+    } finally { setDeleteBusy(false); }
+  };
+  // Hide empty 0:00 drafts (a new project with nothing in it yet).
+  const matching = saves.filter(save => (save.preview?.duration ?? 1) > 0).filter(save => save.projectName.toLowerCase().includes(query.trim().toLowerCase()));
   const visible = showAll || query ? matching : matching.slice(0, 4);
 
   return (
@@ -194,14 +210,20 @@ export function MobileProjectHome({ initialTab }: { initialTab?: "templates" | "
             {loading ? <p role="status">{t("Loading drafts…")}</p> : loadError ? <div role="alert"><p>{t("Drafts could not be loaded.")}</p><Button variant="ghost" onClick={() => { setLoading(true); setLoadAttempt(value => value + 1); }}>{t("Retry")}</Button></div> : !visible.length ? <p className="mobile-project-empty">{query ? t("No projects match your search.") : t("Your saved projects will appear here.")}</p> : <div className="mobile-project-grid">
               {visible.map(save => {
                 const preview = save.preview ?? getProjectPreview(save.projectId);
-                return <Button variant="ghost" className="mobile-project-draft" key={save.projectId} disabled={opening !== null} aria-label={t("Open {name}", { name: save.projectName })} onClick={() => void openDraft(save)}>
-                  <span className="mobile-project-thumbnail">
-                    {preview?.thumbnailUrl ? <img src={preview.thumbnailUrl} alt="" loading="lazy"/> : <Film size={28} aria-hidden/>}
-                    {opening === save.id && <LoaderCircle className="animate-spin" aria-label={t("Opening project")}/>}
-                    {preview && <span>{durationLabel(preview.duration)}</span>}
-                  </span>
-                  <strong>{save.projectName}</strong><small>{savedAt(save.timestamp)}</small>
-                </Button>;
+                return <div className="mobile-project-draft-wrap" key={save.projectId}>
+                  <Button variant="ghost" className="mobile-project-draft" disabled={opening !== null} aria-label={t("Open {name}", { name: save.projectName })} onClick={() => void openDraft(save)}>
+                    <span className="mobile-project-thumbnail">
+                      {preview?.thumbnailUrl ? <img src={preview.thumbnailUrl} alt="" loading="lazy"/> : <Film size={28} aria-hidden/>}
+                      {opening === save.id && <LoaderCircle className="animate-spin" aria-label={t("Opening project")}/>}
+                      {preview && <span>{durationLabel(preview.duration)}</span>}
+                    </span>
+                    <strong>{save.projectName}</strong><small>{savedAt(save.timestamp)}</small>
+                  </Button>
+                  <Button variant="ghost" size="icon" className="mobile-project-delete" disabled={opening !== null}
+                    aria-label={t("Delete {name}", { name: save.projectName })} onClick={() => setDeleting(save)}>
+                    <Trash2 size={18} aria-hidden/>
+                  </Button>
+                </div>;
               })}
             </div>}
           </section>
@@ -214,6 +236,16 @@ export function MobileProjectHome({ initialTab }: { initialTab?: "templates" | "
       <nav className="mobile-project-nav" aria-label={t("Main")}>
         {([["projects", "Projects"], ["templates", "Templates"], ["learn", "Learn"]] as const).map(([value, label]) => <Button variant="ghost" aria-pressed={tab === value} className={tab === value ? "is-active" : ""} key={value} onClick={() => setTab(value)}><span><MobileHomeIcon name={value}/></span><small>{label}</small></Button>)}
       </nav>
+      <Dialog open={deleting !== null} onOpenChange={open => { if (!open && !deleteBusy) setDeleting(null); }}>
+        <DialogContent>
+          <DialogTitle>{t("Delete this draft?")}</DialogTitle>
+          <DialogDescription>{t("\"{name}\" will be deleted from this device. This cannot be undone.", { name: deleting?.projectName ?? "" })}</DialogDescription>
+          <div className="mobile-project-delete-actions">
+            <Button variant="ghost" disabled={deleteBusy} onClick={() => setDeleting(null)}>{t("Cancel")}</Button>
+            <Button className="mobile-project-delete-confirm" disabled={deleteBusy} onClick={() => void deleteDraft()}>{deleteBusy ? t("Deleting…") : t("Delete")}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       {settingsOpen && <Suspense fallback={null}><SettingsDialog/></Suspense>}
     </main>
   );

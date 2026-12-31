@@ -123,6 +123,7 @@ export class AutoSaveManager {
     new Map();
 
   private pendingProject: Project | null = null;
+  private suppressedProjectIds = new Set<string>();
   private isDirty: boolean = false;
   private dirtyRevision = 0;
   private getProject: (() => Project) | null = null;
@@ -315,7 +316,12 @@ export class AutoSaveManager {
         const revision = this.dirtyRevision;
         const data = serializeProjectForAutoSave(project);
 
-        if (data !== this.lastSavedData) {
+        if (this.suppressedProjectIds.has(project.id)) {
+          // Deleted drafts must not be recreated by a pending auto-save,
+          // and a brand-new empty project is not a draft yet.
+          this.lastSavedData = data;
+          this.emit("saved", { projectId: project.id, unchanged: true });
+        } else if (data !== this.lastSavedData) {
           await this.save(project, data);
           this.lastSavedData = data;
         } else {
@@ -536,7 +542,8 @@ export class AutoSaveManager {
   }
 
   async clearProjectSaves(projectId: string): Promise<void> {
-    if (!this.db) return;
+    this.suppressedProjectIds.add(projectId);
+    if (!this.db) { await this.initialize(); if (!this.db) return; }
 
     // Keys-only index scan in one transaction: reading every record would
     // copy each project's full JSON snapshot just to learn its id.

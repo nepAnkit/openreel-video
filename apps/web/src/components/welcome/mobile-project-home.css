@@ -62,3 +62,8 @@
 .mobile-project-home[data-platform="android"] .mobile-project-nav > .is-active > span { background: #17365e; color: #d6e8ff; }
 [data-theme="light"] .mobile-project-home { --mobile-bg: #f7f8fa; --mobile-panel: #fff; --mobile-border: #dedfe3; --mobile-fg: #17181b; --mobile-muted: #60646d; }
 [data-theme="light"] .mobile-project-nav { background: #f1f2f5; border-color: #dedfe3; }
+.mobile-project-draft-wrap { position: relative; min-width: 0; }
+.mobile-project-home .mobile-project-delete { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; }
+.mobile-project-delete-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.mobile-project-delete-actions button { min-height: 44px; padding: 0 18px; }
+.mobile-project-delete-confirm { background: #e5484d; color: #fff; }

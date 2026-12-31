@@ -57,6 +57,7 @@ const ChangesPanel = React.lazy(() => import("./chat/ChangesPanel").then(module 
 const ChatPanel = React.lazy(() =>
   import("./chat/ChatPanel").then((module) => ({ default: module.ChatPanel })),
 );
+const MobileAddMedia = React.lazy(() => import("./mobile/MobileAddMedia").then(module => ({ default: module.MobileAddMedia })));
 const MobileEditorTools = React.lazy(() => import("./mobile/MobileEditorTools").then(module => ({ default: module.MobileEditorTools })));
 
 const NO_SELECTED_ITEMS: never[] = [];
@@ -623,6 +624,7 @@ export const EditorInterface: React.FC = () => {
         >
           <PanelErrorBoundary name="Stage">
             <Preview />
+            {phone && <React.Suspense fallback={null}><MobileAddMedia /></React.Suspense>}
             {sourceTab === "source" && <SourceMonitor />}
             {sourceTab === "multicam" && (
               <React.Suspense fallback={null}>

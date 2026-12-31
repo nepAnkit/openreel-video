@@ -4,28 +4,29 @@ import { MobileProjectHome } from "./MobileProjectHome";
 
 const mocks = vi.hoisted(() => ({
   check: vi.fn(), on: vi.fn(), off: vi.fn(), navigate: vi.fn(), error: vi.fn(),
-  forceSave: vi.fn(), createNewProject: vi.fn(), recoverFromAutoSave: vi.fn(), importMedia: vi.fn(),
+  forceSave: vi.fn(), clearProjectSaves: vi.fn(), success: vi.fn(), createNewProject: vi.fn(), recoverFromAutoSave: vi.fn(), importMedia: vi.fn(),
   openModal: vi.fn(), panel: vi.fn(), section: vi.fn(), settings: vi.fn(),
-  state: { hasOpenProject: true, project: { id: "current" } },
+  state: { hasOpenProject: true, project: { id: "current", mediaLibrary: { items: [] }, timeline: { duration: 0 } } }, placeMediaClip: vi.fn(), updateSettings: vi.fn(),
 }));
-vi.mock("../../services/auto-save", () => ({ checkForRecovery: mocks.check, autoSaveManager: {on: mocks.on, off: mocks.off} }));
+vi.mock("../../services/auto-save", () => ({ checkForRecovery: mocks.check, autoSaveManager: {on: mocks.on, off: mocks.off, clearProjectSaves: mocks.clearProjectSaves} }));
 vi.mock("../../services/project-preview-cache", () => ({ getProjectPreview: vi.fn() }));
-vi.mock("../../stores/project-store", () => ({ useProjectStore: { getState: () => ({...mocks.state, forceSave: mocks.forceSave, createNewProject: mocks.createNewProject, recoverFromAutoSave: mocks.recoverFromAutoSave, importMedia: mocks.importMedia}) } }));
+vi.mock("../../stores/project-store", () => ({ useProjectStore: { getState: () => ({...mocks.state, forceSave: mocks.forceSave, createNewProject: mocks.createNewProject, recoverFromAutoSave: mocks.recoverFromAutoSave, importMedia: mocks.importMedia, placeMediaClip: mocks.placeMediaClip, updateSettings: mocks.updateSettings}) } }));
 vi.mock("../../stores/ui-store", () => ({ useUIStore: {getState: () => ({openModal: mocks.openModal, setPanelVisible: mocks.panel, exportState: {isExporting:false}})} }));
 vi.mock("../../stores/editor-workspace-store", () => ({ useEditorWorkspaceStore: {getState: () => ({setSection: mocks.section})} }));
 vi.mock("../../stores/settings-store", () => ({ useSettingsStore: Object.assign((select: (state: {settingsOpen: boolean}) => unknown) => select({settingsOpen: false}), {getState: () => ({openSettings: mocks.settings})}) }));
 vi.mock("../../hooks/use-router", () => ({ useRouter: () => ({navigate: mocks.navigate}) }));
-vi.mock("../../stores/notification-store", () => ({ toast: {error: mocks.error} }));
+vi.mock("../../stores/notification-store", () => ({ toast: {error: mocks.error, success: mocks.success} }));
 vi.mock("./TemplateGallery", () => ({ TemplateGallery: () => <p>Existing template gallery</p> }));
 
 const draft = (id: string, timestamp = 1, name = id) => ({id: `${id}-slot-0`, projectId: id, projectName: name, timestamp, slot: 0, isRecovery: true});
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.state = {hasOpenProject: true, project: {id: "current"}};
+  mocks.state = {hasOpenProject: true, project: {id: "current", mediaLibrary: {items: []}, timeline: {duration: 0}}};
   mocks.check.mockResolvedValue([]);
   mocks.forceSave.mockResolvedValue(undefined);
   mocks.recoverFromAutoSave.mockResolvedValue(true);
   mocks.importMedia.mockResolvedValue({success: true});
+  mocks.clearProjectSaves.mockResolvedValue(undefined);
 });
 
 describe("mobile Projects", () => {
@@ -104,4 +105,14 @@ describe("mobile Projects", () => {
   });
 
 
+  it("deletes a draft after confirmation", async () => {
+    mocks.check.mockResolvedValue([draft("a", 2, "Keep me"), draft("b", 1, "Delete me")]);
+    render(<MobileProjectHome/>);
+    fireEvent.click(await screen.findByRole("button", {name: "Delete Delete me"}));
+    expect(await screen.findByText("Delete this draft?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", {name: "Delete"}));
+    await waitFor(() => expect(mocks.clearProjectSaves).toHaveBeenCalledWith("b"));
+    await waitFor(() => expect(screen.queryByRole("button", {name: "Open Delete me"})).not.toBeInTheDocument());
+    expect(screen.getByRole("button", {name: "Open Keep me"})).toBeInTheDocument();
+  });
 });

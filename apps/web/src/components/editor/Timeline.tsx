@@ -55,6 +55,7 @@ import { useTimelineStore, ZOOM_PRESETS } from "../../stores/timeline-store";
 import { useCompactEditor } from "../../hooks/useCompactEditor";
 import { usePhoneEditor } from "../../hooks/usePhoneEditor";
 import { usePhoneTimeline } from "./mobile/usePhoneTimeline";
+import { importFilesToTimeline } from "../../services/import-to-timeline";
 import { phoneTrackLayout, phoneKeyframesHeight, phoneDecorationScroll } from "./mobile/mobile-timeline-layout";
 import "./mobile/mobile-timeline.css";
 import { useUIStore } from "../../stores/ui-store";
@@ -344,6 +345,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
   const navTools = useTimelineNavTools(tracksRef, !phone);
   const [showLayersPanel, setShowLayersPanel] = useState(false);
   const [phoneOptionsOpen, setPhoneOptionsOpen] = useState(false);
+  const phoneAddInput = useRef<HTMLInputElement>(null);
   const [trackLayerQuery, setTrackLayerQuery] = useState("");
   const [trackLayerFilter, setTrackLayerFilter] =
     useState<TrackLayerFilter>("all");
@@ -1498,7 +1500,9 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
       {phone ? <ShadcnPopover open={phoneOptionsOpen} onOpenChange={setPhoneOptionsOpen}>
         <PopoverTrigger asChild><ShadcnButton type="button" variant="ghost" size="icon" className="mobile-timeline-add" aria-label={t("Add media or open timeline tools")}><Plus size={20} aria-hidden /></ShadcnButton></PopoverTrigger>
         <PopoverContent side="bottom" align="end" className="mobile-timeline-options">
-          {onOpenMedia && <ShadcnButton type="button" variant="secondary" className="mobile-timeline-import" onClick={() => { setPhoneOptionsOpen(false); useEditorWorkspaceStore.getState().setSection("media"); onOpenMedia(); }}><Plus size={16} aria-hidden />{t("Add media")}</ShadcnButton>}
+          <Input ref={phoneAddInput} type="file" className="sr-only" tabIndex={-1} multiple accept="video/*,image/*,audio/*" aria-label={t("Add video, photo or audio")} onChange={(event) => { const files = Array.from(event.target.files ?? []); event.target.value = ""; if (files.length) void importFilesToTimeline(files); }} />
+          <ShadcnButton type="button" variant="secondary" className="mobile-timeline-import" onClick={() => { setPhoneOptionsOpen(false); phoneAddInput.current?.click(); }}><Plus size={16} aria-hidden />{t("Add video / photo")}</ShadcnButton>
+          {onOpenMedia && <ShadcnButton type="button" variant="ghost" className="mobile-timeline-import" onClick={() => { setPhoneOptionsOpen(false); useEditorWorkspaceStore.getState().setSection("media"); onOpenMedia(); }}>{t("Open library (stock, recordings)")}</ShadcnButton>}
           <TimelineRangeActions duration={project.timeline.duration} frameRate={project.settings.frameRate} />
           {timelineToolbar}
         </PopoverContent>

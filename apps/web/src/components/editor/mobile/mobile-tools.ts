@@ -1,7 +1,7 @@
 import type { MobileEditorIconName } from "./MobileEditorIcon";
 
 export type MobileToolId =
-  | "edit" | "audio" | "text" | "captions" | "effects" | "find"
+  | "add" | "edit" | "audio" | "text" | "captions" | "effects" | "find"
   | "split" | "trim" | "speed" | "volume" | "animate" | "crop" | "filters" | "replace" | "delete"
   | "reverse" | "freeze" | "duplicate" | "transitions" | "music" | "sfx" | "voiceover" | "noise"
   | "silence" | "cutout" | "vertical" | "enhance" | "media" | "graphics" | "generate" | "recipes" | "settings" | "inspector" | "timeline" | "chat" | "reset-transform";
@@ -16,6 +16,7 @@ export interface MobileTool {
 }
 
 export const MOBILE_MAIN_TOOLS: readonly MobileTool[] = [
+  { id: "add", label: "Add", icon: "plus", keywords: "import video photo gallery" },
   { id: "edit", label: "Edit", icon: "edit" },
   { id: "audio", label: "Audio", icon: "audio" },
   { id: "text", label: "Text", icon: "text" },

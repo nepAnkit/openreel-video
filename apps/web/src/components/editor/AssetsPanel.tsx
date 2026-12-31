@@ -45,6 +45,7 @@ import { toast } from "../../stores/notification-store";
 import { saveFileHandle, saveDirectoryHandle } from "../../services/media-storage";
 import { cn } from "@openreel/ui";
 import { useT } from "@openreel/i18n/react";
+import { usePhoneEditor } from "../../hooks/usePhoneEditor";
 import { translateNow } from "@openreel/i18n/translate";
 
 import { KieAIImageDialog } from "./kieai/KieAIImageDialog";
@@ -737,6 +738,7 @@ const MediaThumbnailRow = React.memo(function MediaThumbnailRow({
 
 export const AssetsPanel: React.FC = () => {
   const t = useT();
+  const phone = usePhoneEditor();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const activeTab = useEditorWorkspaceStore((s) => s.section);
   const mobileCaptionsOpen = useEditorWorkspaceStore(s => s.mobileCaptionsOpen);
@@ -1352,6 +1354,10 @@ export const AssetsPanel: React.FC = () => {
               }
             }}
           >
+            {phone && <ShadcnButton type="button" onClick={triggerFileInput} aria-label={t("Add video / photo")}
+              className="mx-3 mt-3 h-14 shrink-0 rounded-2xl bg-[#2f7de1] text-base font-semibold text-white hover:bg-[#2f7de1]/90">
+              + {t("Add video / photo")}
+            </ShadcnButton>}
             <WorkspaceTabs label="Media sources" value={mediaSource} onChange={(value) => {
               setMediaSource(value);
             }} options={[{value:"project",label:<>{t("Project")} {mediaItems.length > 0 && <span className="workspace-count">{mediaItems.length}</span>}</>},{value:"stock",label:t("Stock")},{value:"recordings",label:t("Recordings")}]} />
