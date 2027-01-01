@@ -202,15 +202,20 @@
   background: rgb(47 125 225 / 0.12);
 }
 
-/* Mobile track selector strip */
+/* Mobile track selector strip: full-width smooth scrolling layer chips + collapsible compact actions */
+.mobile-track-strip-wrap {
+  display: flex;
+  flex-direction: column;
+  background: #181a1f;
+  border-bottom: 1px solid #262932;
+  flex-shrink: 0;
+  overflow: hidden;
+}
 .mobile-track-strip {
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 4px 8px;
-  background: #181a1f;
-  border-bottom: 1px solid #262932;
-  flex-shrink: 0;
   min-height: 36px;
   overflow: hidden;
 }
@@ -221,18 +226,26 @@
   flex: 1;
   min-width: 0;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
   -webkit-overflow-scrolling: touch;
+  padding-right: 14px;
+  mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 18px), transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 18px), transparent 100%);
 }
 .mobile-track-chips::-webkit-scrollbar { display: none; }
-.mobile-track-strip .mobile-track-chip {
+.editor-phone .mobile-track-strip-wrap .mobile-track-chip,
+.editor-compact .mobile-track-strip-wrap .mobile-track-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   height: 28px;
-  min-height: 28px;
-  min-width: 0;
-  padding: 0 9px;
+  min-height: 28px !important;
+  min-width: 0 !important;
+  padding: 0 10px;
   border-radius: 999px;
   border: 1px solid #30333c;
   background: #20232a;
@@ -242,44 +255,84 @@
   white-space: nowrap;
   flex-shrink: 0;
 }
-.mobile-track-strip .mobile-track-chip.is-selected {
+.editor-phone .mobile-track-strip-wrap .mobile-track-chip.is-selected,
+.editor-compact .mobile-track-strip-wrap .mobile-track-chip.is-selected {
   background: #1f3b66;
   border-color: #3b82f6;
   color: #ffffff;
 }
-.mobile-track-strip .mobile-track-chip.is-hidden {
+.editor-phone .mobile-track-strip-wrap .mobile-track-chip.is-hidden,
+.editor-compact .mobile-track-strip-wrap .mobile-track-chip.is-hidden {
   opacity: 0.5;
+}
+.editor-phone .mobile-track-strip-wrap .mobile-track-more-btn,
+.editor-compact .mobile-track-strip-wrap .mobile-track-more-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  min-width: 30px !important;
+  height: 28px;
+  min-height: 28px !important;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid #30333c;
+  background: #23262e;
+  color: #d9dce4;
+  flex-shrink: 0;
+}
+.editor-phone .mobile-track-strip-wrap .mobile-track-more-btn.is-open,
+.editor-compact .mobile-track-strip-wrap .mobile-track-more-btn.is-open {
+  background: #1f3b66;
+  border-color: #3b82f6;
+  color: #ffffff;
 }
 .mobile-track-actions {
   display: flex;
   align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
+  gap: 5px;
+  padding: 0 8px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
 }
-.mobile-track-strip .mobile-track-actions button {
+.mobile-track-actions::-webkit-scrollbar { display: none; }
+.editor-phone .mobile-track-strip-wrap .mobile-track-actions button,
+.editor-compact .mobile-track-strip-wrap .mobile-track-actions button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  min-width: 28px;
+  gap: 4px;
+  min-width: 0 !important;
   width: auto;
   height: 28px;
-  min-height: 28px;
-  padding: 0 6px;
-  border-radius: 7px;
+  min-height: 28px !important;
+  padding: 0 9px;
+  border-radius: 8px;
   border: 1px solid #30333c;
   background: #23262e;
   color: #d9dce4;
   font-size: 11px;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
-.mobile-track-strip .mobile-track-actions button:disabled {
+.editor-phone .mobile-track-strip-wrap .mobile-track-actions button:disabled,
+.editor-compact .mobile-track-strip-wrap .mobile-track-actions button:disabled {
   opacity: 0.35;
 }
-.mobile-track-strip .mobile-track-actions button.is-danger {
+.editor-phone .mobile-track-strip-wrap .mobile-track-actions button.is-danger,
+.editor-compact .mobile-track-strip-wrap .mobile-track-actions button.is-danger {
   background: #dc2626;
   border-color: #ef4444;
   color: #ffffff;
+}
+
+/* Smooth GPU-composited vertical & horizontal scrolling on the phone timeline */
+.editor-phone [data-phone-timeline] .workspace-timeline-lanes {
+  transform: translateZ(0);
 }
 
 /* Add button: 44px touch target anchored cleanly at bottom-left/top-left below track strip */

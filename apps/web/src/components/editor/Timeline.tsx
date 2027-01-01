@@ -1064,8 +1064,8 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
     if (!phone) return;
     requestAnimationFrame(() => {
       const lane = tracksRef.current?.querySelector(`[data-track-lane="${CSS.escape(trackId)}"]`);
-      if (lane instanceof HTMLElement) {
-        lane.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (lane instanceof HTMLElement && typeof lane.scrollIntoView === "function") {
+        lane.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
       }
     });
   }, [phone]);

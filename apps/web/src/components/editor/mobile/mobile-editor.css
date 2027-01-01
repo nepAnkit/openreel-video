@@ -385,7 +385,8 @@
   white-space: nowrap;
 }
 .editor-phone .workspace-preview-area .workspace-transform-aspect,
-.editor-phone .workspace-preview-area .workspace-transform-rotate {
+.editor-phone .workspace-preview-area .workspace-transform-rotate,
+.editor-phone .workspace-preview-area .workspace-transform-action {
   position: static !important;
   transform: none !important;
   width: 26px !important;
@@ -401,12 +402,16 @@
   place-items: center !important;
   touch-action: none;
 }
+.editor-phone .workspace-preview-area .workspace-transform-action.is-danger {
+  color: #f87171 !important;
+}
 .editor-phone .workspace-preview-area .workspace-transform-aspect[aria-pressed="true"] {
   background: #2f7de1 !important;
   color: #ffffff !important;
 }
 .editor-phone .workspace-preview-area .workspace-transform-aspect > svg,
-.editor-phone .workspace-preview-area .workspace-transform-rotate > svg {
+.editor-phone .workspace-preview-area .workspace-transform-rotate > svg,
+.editor-phone .workspace-preview-area .workspace-transform-action > svg {
   width: 13px;
   height: 13px;
 }

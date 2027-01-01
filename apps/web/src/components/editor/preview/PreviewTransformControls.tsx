@@ -1,6 +1,6 @@
 import type { CSSProperties, MouseEvent, PointerEvent } from "react";
 import { Button } from "@openreel/ui";
-import { Lock, LockOpen, Move, RotateCw } from "lucide-react";
+import { Copy, Lock, LockOpen, Move, Pencil, RotateCw, Trash2 } from "lucide-react";
 import type { HandlePosition } from "./types";
 import { useT } from "@openreel/i18n/react";
 
@@ -24,6 +24,9 @@ export function PreviewTransformControls({
   onMove,
   onResize,
   onRotate,
+  onEdit,
+  onDuplicate,
+  onDelete,
   onFocusCanvas,
   moveStyle,
   showBorder = true,
@@ -36,6 +39,9 @@ export function PreviewTransformControls({
   onMove: (event: TransformEvent) => void;
   onResize: (event: TransformEvent, handle: HandlePosition) => void;
   onRotate?: (event: TransformEvent) => void;
+  onEdit?: () => void;
+  onDuplicate?: () => void;
+  onDelete?: () => void;
   onFocusCanvas: () => void;
   moveStyle?: CSSProperties;
   showBorder?: boolean;
@@ -66,6 +72,24 @@ export function PreviewTransformControls({
       ><Move aria-hidden="true" /></Button>
     )}
     <div className={phone ? "workspace-transform-toolbar" : "contents"}>
+      {phone && onEdit && (
+        <Button variant="ghost" size="icon"
+          aria-label={t("Edit {kind}", { kind })}
+          title={t("Edit {kind}", { kind })}
+          data-edit-handle
+          className="workspace-transform-action pointer-events-auto touch-none"
+          onClick={(event) => { event.stopPropagation(); onEdit(); }}
+        ><Pencil aria-hidden="true" /></Button>
+      )}
+      {phone && onDuplicate && (
+        <Button variant="ghost" size="icon"
+          aria-label={t("Duplicate {kind}", { kind })}
+          title={t("Duplicate {kind}", { kind })}
+          data-duplicate-handle
+          className="workspace-transform-action pointer-events-auto touch-none"
+          onClick={(event) => { event.stopPropagation(); onDuplicate(); }}
+        ><Copy aria-hidden="true" /></Button>
+      )}
       <Button variant="ghost" size="sm"
         aria-label={aspectLocked ? t("Unlock aspect ratio") : t("Lock aspect ratio")}
         aria-pressed={aspectLocked}
@@ -85,6 +109,15 @@ export function PreviewTransformControls({
             : "workspace-transform-rotate absolute -bottom-8 left-1/2 -translate-x-1/2 h-6 w-6 rounded-full p-0 cursor-grab pointer-events-auto touch-none"}
           onPointerDown={onRotate}
         ><RotateCw aria-hidden="true" /></Button>
+      )}
+      {phone && onDelete && (
+        <Button variant="ghost" size="icon"
+          aria-label={t("Delete {kind}", { kind })}
+          title={t("Delete {kind}", { kind })}
+          data-delete-handle
+          className="workspace-transform-action is-danger pointer-events-auto touch-none"
+          onClick={(event) => { event.stopPropagation(); onDelete(); }}
+        ><Trash2 aria-hidden="true" /></Button>
       )}
     </div>
     {handles.map(handle => <Button key={handle.position} variant="ghost" size="icon"

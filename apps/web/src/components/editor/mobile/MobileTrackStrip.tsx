@@ -6,6 +6,7 @@ import {
   EyeOff,
   Film,
   Layers,
+  MoreHorizontal,
   Music,
   Shapes,
   Trash2,
@@ -13,7 +14,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "@openreel/i18n/react";
 
 function trackIcon(type: Track["type"]) {
@@ -54,40 +55,75 @@ export function MobileTrackStrip({
 }) {
   const t = useT();
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const chipsRef = useRef<HTMLDivElement>(null);
   const selectedTrack = tracks.find((track) => track.id === selectedTrackId) ?? null;
   const storedIndex = selectedTrack
     ? storedTracks.findIndex((track) => track.id === selectedTrack.id)
     : -1;
   const totalVisual = tracks.filter((tr) => tr.type === "video" || tr.type === "image").length;
 
+  // Smoothly center the newly selected layer chip inside the horizontal strip.
+  useEffect(() => {
+    if (!selectedTrackId || !chipsRef.current) return;
+    const chip = chipsRef.current.querySelector(
+      `[data-mobile-track-chip="${CSS.escape(selectedTrackId)}"]`,
+    );
+    if (chip instanceof HTMLElement && typeof chip.scrollIntoView === "function") {
+      chip.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    }
+  }, [selectedTrackId]);
+
   return (
-    <div className="mobile-track-strip" role="region" aria-label={t("Tracks")}>
-      <div className="mobile-track-chips" role="tablist" aria-label={t("Select track")}>
-        {tracks.map((track, index) => {
-          const isSelected = track.id === selectedTrackId;
-          const label = shortTrackLabel(track, index, totalVisual);
-          return (
-            <button
-              key={track.id}
-              type="button"
-              role="tab"
-              aria-selected={isSelected}
-              data-mobile-track-chip={track.id}
-              className={`mobile-track-chip ${isSelected ? "is-selected" : ""} ${track.hidden ? "is-hidden" : ""}`}
-              onClick={() => {
-                setConfirmDeleteId(null);
-                onSelectTrack(track.id);
-              }}
-            >
-              {trackIcon(track.type)}
-              <span>{label}</span>
-              {track.muted && <VolumeX size={10} aria-hidden className="opacity-70" />}
-              {track.hidden && <EyeOff size={10} aria-hidden className="opacity-70" />}
-            </button>
-          );
-        })}
+    <div className="mobile-track-strip-wrap" role="region" aria-label={t("Tracks")}>
+      <div className="mobile-track-strip">
+        <div
+          ref={chipsRef}
+          className="mobile-track-chips"
+          role="tablist"
+          aria-label={t("Select track")}
+        >
+          {tracks.map((track, index) => {
+            const isSelected = track.id === selectedTrackId;
+            const label = shortTrackLabel(track, index, totalVisual);
+            return (
+              <button
+                key={track.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                data-mobile-track-chip={track.id}
+                className={`mobile-track-chip ${isSelected ? "is-selected" : ""} ${track.hidden ? "is-hidden" : ""}`}
+                onClick={() => {
+                  setConfirmDeleteId(null);
+                  onSelectTrack(track.id);
+                }}
+              >
+                {trackIcon(track.type)}
+                <span>{label}</span>
+                {track.muted && <VolumeX size={10} aria-hidden className="opacity-70" />}
+                {track.hidden && <EyeOff size={10} aria-hidden className="opacity-70" />}
+              </button>
+            );
+          })}
+        </div>
+        {selectedTrack && (
+          <button
+            type="button"
+            className={`mobile-track-more-btn ${actionsOpen ? "is-open" : ""}`}
+            aria-label={t("Track actions")}
+            aria-expanded={actionsOpen}
+            onClick={() => {
+              setConfirmDeleteId(null);
+              setActionsOpen((open) => !open);
+            }}
+          >
+            <MoreHorizontal size={15} aria-hidden />
+          </button>
+        )}
       </div>
-      {selectedTrack && (
+
+      {selectedTrack && actionsOpen && (
         <div className="mobile-track-actions" role="toolbar" aria-label={t("Track actions")}>
           {selectedTrack.type !== "audio" && (
             <button
@@ -96,7 +132,8 @@ export function MobileTrackStrip({
               aria-pressed={selectedTrack.hidden}
               onClick={() => onToggleHide(selectedTrack.id, !selectedTrack.hidden)}
             >
-              {selectedTrack.hidden ? <EyeOff size={14} aria-hidden /> : <Eye size={14} aria-hidden />}
+              {selectedTrack.hidden ? <EyeOff size={13} aria-hidden /> : <Eye size={13} aria-hidden />}
+              <span>{selectedTrack.hidden ? t("Show") : t("Hide")}</span>
             </button>
           )}
           {(selectedTrack.type === "audio" || selectedTrack.type === "video") && (
@@ -106,7 +143,8 @@ export function MobileTrackStrip({
               aria-pressed={selectedTrack.muted}
               onClick={() => onToggleMute(selectedTrack.id, !selectedTrack.muted)}
             >
-              {selectedTrack.muted ? <VolumeX size={14} aria-hidden /> : <Volume2 size={14} aria-hidden />}
+              {selectedTrack.muted ? <VolumeX size={13} aria-hidden /> : <Volume2 size={13} aria-hidden />}
+              <span>{selectedTrack.muted ? t("Unmute") : t("Mute")}</span>
             </button>
           )}
           {storedTracks.length > 1 && (
@@ -117,7 +155,8 @@ export function MobileTrackStrip({
                 disabled={storedIndex <= 0}
                 onClick={() => storedIndex > 0 && onReorder(selectedTrack.id, storedIndex - 1)}
               >
-                <ArrowUp size={14} aria-hidden />
+                <ArrowUp size={13} aria-hidden />
+                <span>{t("Up")}</span>
               </button>
               <button
                 type="button"
@@ -129,7 +168,8 @@ export function MobileTrackStrip({
                   onReorder(selectedTrack.id, storedIndex + 1)
                 }
               >
-                <ArrowDown size={14} aria-hidden />
+                <ArrowDown size={13} aria-hidden />
+                <span>{t("Down")}</span>
               </button>
             </>
           )}
@@ -142,10 +182,11 @@ export function MobileTrackStrip({
                 onClick={() => {
                   onDelete(selectedTrack.id);
                   setConfirmDeleteId(null);
+                  setActionsOpen(false);
                 }}
               >
-                <Trash2 size={14} aria-hidden />
-                <span>{t("Delete")}</span>
+                <Trash2 size={13} aria-hidden />
+                <span>{t("Confirm")}</span>
               </button>
             ) : (
               <button
@@ -154,12 +195,14 @@ export function MobileTrackStrip({
                 onClick={() => {
                   if (selectedTrack.clips.length === 0) {
                     onDelete(selectedTrack.id);
+                    setActionsOpen(false);
                   } else {
                     setConfirmDeleteId(selectedTrack.id);
                   }
                 }}
               >
-                <Trash2 size={14} aria-hidden />
+                <Trash2 size={13} aria-hidden />
+                <span>{t("Delete")}</span>
               </button>
             )
           )}

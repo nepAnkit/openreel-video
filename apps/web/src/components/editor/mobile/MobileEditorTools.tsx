@@ -222,19 +222,32 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clipLevel, group, unavailable, guardReason, ids, media, onPanel, openCaptions, project, selectClipAtPlayhead]);
 
-  // Header search button opens the all-tools sheet; mobile + menu can also trigger text/overlay directly.
+  // Header search button opens the all-tools sheet; mobile + menu and gizmo can trigger text/overlay directly.
   useEffect(() => {
     const open = () => setToolsOpen(true);
     const addText = () => { setSheetClipId(null); setSheet("text"); };
+    const editText = (event: Event) => {
+      const detail = (event as CustomEvent<{ id?: string }>).detail;
+      const targetId = detail?.id ?? useUIStore.getState().selectedItems.find(item => item.type === "text-clip")?.id ?? null;
+      if (targetId) {
+        setSheetClipId(targetId);
+        setSheet("style");
+      } else {
+        setSheetClipId(null);
+        setSheet("text");
+      }
+    };
     const addOverlay = () => { overlayInput.current?.click(); };
     const inspector = () => onPanel("inspector");
     window.addEventListener("videdits:find-tool", open);
     window.addEventListener("videdits:add-text", addText);
+    window.addEventListener("videdits:edit-text", editText);
     window.addEventListener("videdits:add-overlay", addOverlay);
     window.addEventListener("videdits:open-inspector", inspector);
     return () => {
       window.removeEventListener("videdits:find-tool", open);
       window.removeEventListener("videdits:add-text", addText);
+      window.removeEventListener("videdits:edit-text", editText);
       window.removeEventListener("videdits:add-overlay", addOverlay);
       window.removeEventListener("videdits:open-inspector", inspector);
     };
@@ -340,7 +353,7 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
       onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ""; if (files.length) void importOverlay(files); }} />
     <MobileToolDock tools={dockTools} level={level} selectionTitle={clipLevel ? selectionTitle : undefined}
       onTool={onTool} onBack={onBack} unavailable={clipLevel ? unavailable : []} />
-    {sheet && <MobileSheet sheet={sheet} clipId={sheetClipId ?? ids[0] ?? null} onClose={() => setSheet(null)} onAddOverlay={() => overlayInput.current?.click()} />}
+    {sheet && <MobileSheet sheet={sheet} clipId={sheetClipId ?? ids[0] ?? null} onClose={() => setSheet(null)} onAddOverlay={() => overlayInput.current?.click()} onSelectClip={(id) => { setSheetClipId(id); setSheet("style"); }} />}
     <MobileToolsSheet open={toolsOpen} onOpenChange={setToolsOpen} onTool={onTool} unavailable={unavailable} recent={recent} />
     <Dialog open={replacement !== null} onOpenChange={open => { if (!open && !busyRef.current) setReplacement(null); }}>
       <DialogContent>

@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { stickerLibrary, DEFAULT_TONE, DEFAULT_VIGNETTE, type TextStyle, type TransitionType } from "@openreel/core";
+import { lazy, Suspense, useMemo, useRef, useState, type ReactNode } from "react";
+import { stickerLibrary, DEFAULT_TONE, DEFAULT_VIGNETTE, type TransitionType } from "@openreel/core";
 import { useProjectStore } from "../../../stores/project-store";
 import { useTimelineStore } from "../../../stores/timeline-store";
 import { useUIStore } from "../../../stores/ui-store";
@@ -16,6 +16,7 @@ import {
 import { detectPictureInPictureMode } from "../../../hooks/usePictureInPicture";
 import { BUILT_IN_STICKERS, registerBuiltInStickers } from "../inspector/builtin-stickers";
 import { MobileEditorIcon } from "./MobileEditorIcon";
+import { MobileTextSheet } from "./MobileTextSheet";
 import { useT } from "@openreel/i18n/react";
 import { translateNow } from "@openreel/i18n/translate";
 import "./mobile-sheets.css";
@@ -444,61 +445,7 @@ function BackgroundSheet() {
   </div>;
 }
 
-const TEXT_STYLES: readonly { label: string; sample: string; style: Partial<TextStyle>; swatch: string }[] = [
-  { label: "Clean", sample: "Aa", swatch: "#26282d", style: { fontSize: 64, fontWeight: 700, color: "#ffffff" } },
-  { label: "Bold plate", sample: "Aa", swatch: "#f5d547", style: { fontSize: 64, fontWeight: 800, color: "#111111", backgroundColor: "#f5d547" } },
-  { label: "Dark plate", sample: "Aa", swatch: "#111318", style: { fontSize: 64, fontWeight: 700, color: "#ffffff", backgroundColor: "#111318" } },
-  { label: "Blue", sample: "Aa", swatch: "#17365e", style: { fontSize: 64, fontWeight: 800, color: "#7db8ff" } },
-  { label: "Red", sample: "Aa", swatch: "#3b0d12", style: { fontSize: 64, fontWeight: 800, color: "#ff6b6b" } },
-  { label: "Green", sample: "Aa", swatch: "#0d2b1d", style: { fontSize: 64, fontWeight: 800, color: "#4ade80" } },
-  { label: "Outline", sample: "Aa", swatch: "#26282d", style: { fontSize: 64, fontWeight: 800, color: "#ffffff", strokeWidth: 3 } },
-  { label: "Small", sample: "Aa", swatch: "#26282d", style: { fontSize: 40, fontWeight: 600, color: "#ffffff" } },
-];
-
-function TextSheet({ clipId, editing }: { clipId: string | null; editing: boolean }) {
-  const t = useT();
-  const selectedText = useProjectStore(s => editing && clipId
-    ? s.project.textClips?.find(clip => clip.id === clipId) : undefined);
-  const [draft, setDraft] = useState("");
-  const [styleIndex, setStyleIndex] = useState(0);
-  useEffect(() => { if (selectedText) setDraft(selectedText.text); }, [selectedText?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const submit = async () => {
-    const text = draft.trim();
-    if (!text) { toast.info(translateNow("Type your text first")); return; }
-    const state = useProjectStore.getState();
-    if (editing && selectedText) {
-      state.updateTextContent(selectedText.id, text);
-      state.updateTextStyle(selectedText.id, TEXT_STYLES[styleIndex].style);
-      toast.success(translateNow("Text updated"));
-      return;
-    }
-    const time = useTimelineStore.getState().playheadPosition;
-    const created = await insertTimelineOverlay(time, 5, trackId =>
-      useProjectStore.getState().createTextClip(trackId, time, text, 5, TEXT_STYLES[styleIndex].style));
-    if (created) {
-      useUIStore.getState().select({ type: "text-clip", id: created.id, trackId: created.trackId });
-      toast.success(translateNow("Text added"));
-    } else toast.error(translateNow("Text could not be added"));
-  };
-  return <div className="mobile-sheet-stack">
-    <input className="mobile-sheet-text-input" aria-label={t("Text")} placeholder={t("Type your text")}
-      value={draft} onChange={event => setDraft(event.currentTarget.value)} />
-    <Tiles>{TEXT_STYLES.map((preset, index) =>
-      <Tile key={preset.label} label={preset.label} swatch={preset.swatch}
-        selected={styleIndex === index} onClick={() => setStyleIndex(index)}>
-        <span className="mobile-sheet-text-sample" style={{
-          color: preset.style.color, background: preset.style.backgroundColor ?? "transparent",
-          fontWeight: preset.style.fontWeight,
-        }}>{preset.sample}</span>
-      </Tile>)}
-    </Tiles>
-    <div className="mobile-sheet-sticky-cta">
-      <button type="button" className="mobile-sheet-primary" onClick={() => void submit()}>
-        {editing && selectedText ? t("Update text") : t("Add text at playhead")}
-      </button>
-    </div>
-  </div>;
-}
+// Legacy TextSheet replaced by tabbed MobileTextSheet (fonts, colors, outline, background, duplicate, delete).
 
 function StickersSheet() {
   const t = useT();
@@ -744,8 +691,8 @@ function Hosted({ children }: { children: ReactNode }) {
   </div>;
 }
 
-export function MobileSheet({ sheet, clipId, onClose, onAddOverlay }: {
-  sheet: MobileSheetId; clipId: string | null; onClose: () => void; onAddOverlay?: () => void;
+export function MobileSheet({ sheet, clipId, onClose, onAddOverlay, onSelectClip }: {
+  sheet: MobileSheetId; clipId: string | null; onClose: () => void; onAddOverlay?: () => void; onSelectClip?: (id: string) => void;
 }) {
   const t = useT();
   const clip = useClip(clipId);
@@ -765,8 +712,8 @@ export function MobileSheet({ sheet, clipId, onClose, onAddOverlay }: {
     case "transform": body = <TransformSheet clipId={clipId!} />; break;
     case "ratio": body = <RatioSheet />; break;
     case "background": body = <BackgroundSheet />; break;
-    case "text": body = <TextSheet clipId={clipId} editing={false} />; break;
-    case "style": body = <TextSheet clipId={clipId} editing />; break;
+    case "text": body = <MobileTextSheet clipId={clipId} editing={false} onSelectClip={onSelectClip} onClose={onClose} />; break;
+    case "style": body = <MobileTextSheet clipId={clipId} editing onSelectClip={onSelectClip} onClose={onClose} />; break;
     case "stickers": body = <StickersSheet />; break;
     case "transitions": body = <TransitionsSheet clipId={clipId!} />; break;
     case "pip": body = <PiPSheet clipId={clipId} onAddOverlay={onAddOverlay} />; break;

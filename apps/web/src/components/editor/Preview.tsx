@@ -7,6 +7,7 @@ import { masksForStabilizedFrame } from "./preview/stabilized-masks";
 import { usePhoneEditor } from "../../hooks/usePhoneEditor";
 import { usePictureInPicture } from "../../hooks/usePictureInPicture";
 import { MobilePreviewTransport } from "./mobile/MobilePreviewTransport";
+import { duplicateAndSelectTextClip } from "./mobile/duplicate-text-clip";
 import { partitionImageClipsByVideoLayer } from "./preview/native-image-layer-order";
 import {
   computeAngleDegrees,
@@ -9282,6 +9283,16 @@ export const Preview: React.FC = () => {
                 onToggleAspect={() => setLockAspectRatio(value => !value)}
                 onMove={handleTextClipMouseDown} onResize={handleTextHandleMouseDown}
                 onRotate={handleTextRotateStart}
+                onEdit={selectedTextClip ? () => {
+                  window.dispatchEvent(new CustomEvent("videdits:edit-text", { detail: { id: selectedTextClip.id } }));
+                } : undefined}
+                onDuplicate={selectedTextClip ? () => {
+                  void duplicateAndSelectTextClip(selectedTextClip.id);
+                } : undefined}
+                onDelete={selectedTextClip ? () => {
+                  useProjectStore.getState().deleteTextClip(selectedTextClip.id);
+                  useUIStore.getState().clearSelection();
+                } : undefined}
                 onDoubleClick={(event) => {
                   event.stopPropagation();
                   if (selectedTextClip) setEditingTextClipId(selectedTextClip.id);
