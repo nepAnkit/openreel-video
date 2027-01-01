@@ -255,7 +255,8 @@
 
 /* VidEdits phone layout: bottom tools, 44px touch targets, export reachable */
 @media (max-width: 600px) and (hover: none) and (pointer: coarse) {
-  .editor-phone button, .editor-phone [role="button"] { min-height: 44px; }
+  .editor-phone button:not(.workspace-transform-resize):not(.workspace-transform-move):not(.workspace-transform-aspect):not(.workspace-transform-rotate),
+  .editor-phone [role="button"]:not(.workspace-transform-resize):not(.workspace-transform-move):not(.workspace-transform-aspect):not(.workspace-transform-rotate) { min-height: 44px; }
   .editor-phone .mobile-panel-heading { display:flex; align-items:center; gap:8px; padding:4px 8px; }
   .editor-phone { --tl-track: 64px; }
 }

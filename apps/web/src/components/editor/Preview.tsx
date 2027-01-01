@@ -7,6 +7,15 @@ import { masksForStabilizedFrame } from "./preview/stabilized-masks";
 import { usePhoneEditor } from "../../hooks/usePhoneEditor";
 import { usePictureInPicture } from "../../hooks/usePictureInPicture";
 import { MobilePreviewTransport } from "./mobile/MobilePreviewTransport";
+import { partitionImageClipsByVideoLayer } from "./preview/native-image-layer-order";
+import {
+  computeAngleDegrees,
+  computePinchTransform,
+  computePointerAngle,
+  computePointerDistance,
+  isPointInRotatedRect,
+  normalizeDegrees,
+} from "./preview/preview-gesture-math";
 import { Button as ShadcnButton, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuSeparator, DropdownMenuLabel, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from "@openreel/ui";
 import { EmptyProjectStart } from "./EmptyProjectStart";
 import { registerPreviewCanvas } from "./scopes/preview-canvas-registry";
@@ -1120,19 +1129,38 @@ export const Preview: React.FC = () => {
   const interactionStartRef = useRef<{
     x: number;
     y: number;
-    transform: { x: number; y: number; scaleX: number; scaleY: number };
+    pointerId?: number | null;
+    startAngle?: number;
+    centerX?: number;
+    centerY?: number;
+    transform: { x: number; y: number; scaleX: number; scaleY: number; rotation: number };
   } | null>(null);
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchStartRef = useRef<{
+    targetType: "clip" | "text-clip" | "shape-clip";
+    clipId: string;
+    distance: number;
+    angle: number;
+    scaleX: number;
+    scaleY: number;
+    rotation: number;
+    position: { x: number; y: number };
+  } | null>(null);
+  const previewTapRef = useRef<{ pointerId: number; x: number; y: number; moved: boolean } | null>(null);
+  const suppressNextPreviewClickRef = useRef(false);
+  const lastTextTapRef = useRef<{ id: string; time: number } | null>(null);
   const pendingTransformRef = useRef<{
     clipId: string;
     transform: {
       position?: { x: number; y: number };
       scale?: { x: number; y: number };
+      rotation?: number;
     };
   } | null>(null);
   const pendingOverlayTransformRef = useRef<{
     kind: "text" | "shape";
     clipId: string;
-    transform: { position?: { x: number; y: number }; scale?: { x: number; y: number } };
+    transform: { position?: { x: number; y: number }; scale?: { x: number; y: number }; rotation?: number };
   } | null>(null);
   const finishCanvasHistoryRef = useRef<(() => void) | null>(null);
   const rafIdRef = useRef<number | null>(null);
@@ -1150,6 +1178,7 @@ export const Preview: React.FC = () => {
   const [liveTransform, setLiveTransform] = useState<{
     position: { x: number; y: number };
     scale: { x: number; y: number };
+    rotation?: number;
   } | null>(null);
   const [canvasSnapGuides, setCanvasSnapGuides] = useState<{
     x: number | null;
@@ -3901,6 +3930,7 @@ export const Preview: React.FC = () => {
       clips: Array<{
         clip: (typeof timelineTracks)[0]["clips"][0];
         mediaItem: NonNullable<ReturnType<typeof getMediaItem>>;
+        trackIndex: number;
       }>;
       imageClips?: Array<{
         clip: (typeof timelineTracks)[0]["clips"][0];
@@ -3928,10 +3958,12 @@ export const Preview: React.FC = () => {
       const allVideoClips: Array<{
         clip: (typeof tracks)[0]["clips"][0];
         mediaItem: NonNullable<ReturnType<typeof getMediaItem>>;
+        trackIndex: number;
       }> = [];
       const speedEngine = getSpeedEngine();
 
       for (const track of videoTracks) {
+        const trackIndex = tracks.indexOf(track);
         for (const clip of track.clips) {
           if (clip.startTime + clip.duration > startPosition) {
             if (clipMasksById.has(clip.id)) {
@@ -3970,7 +4002,7 @@ export const Preview: React.FC = () => {
               if (clipNeedsFrameProcessing(clip.id, clip) && renderCacheService.hasCachedFrames()) {
                 return { canUse: false, clips: [] };
               }
-              allVideoClips.push({ clip, mediaItem });
+              allVideoClips.push({ clip, mediaItem, trackIndex });
             }
           }
         }
@@ -4069,6 +4101,7 @@ export const Preview: React.FC = () => {
       clips: Array<{
         clip: (typeof timelineTracks)[0]["clips"][0];
         mediaItem: NonNullable<ReturnType<typeof getMediaItem>>;
+        trackIndex: number;
       }>,
       imageClips: Array<{
         clip: (typeof timelineTracks)[0]["clips"][0];
@@ -4260,9 +4293,9 @@ export const Preview: React.FC = () => {
       let currentClipId: string | null = null;
 
       const findClipAtTime = (time: number) => {
-        for (const { clip, mediaItem } of clips) {
-          if (time >= clip.startTime && time < clip.startTime + clip.duration) {
-            return { clip, mediaItem };
+        for (const entry of clips) {
+          if (time >= entry.clip.startTime && time < entry.clip.startTime + entry.clip.duration) {
+            return entry;
           }
         }
         return null;
@@ -4587,6 +4620,60 @@ export const Preview: React.FC = () => {
           }
         }
 
+        const drawNativeImageClip = (imgClip: (typeof imageClips)[0]["clip"]) => {
+          const latestTrack = timelineTracksRef.current.find((track) =>
+            track.clips.some((c) => c.id === imgClip.id),
+          );
+          if (latestTrack?.hidden) return;
+          const latestImgClip = latestTrack?.clips.find((c) => c.id === imgClip.id) ?? imgClip;
+          if (
+            currentPlayhead < latestImgClip.startTime ||
+            currentPlayhead >= latestImgClip.startTime + latestImgClip.duration
+          ) {
+            return;
+          }
+          const bitmap = imageBitmapCache.get(latestImgClip.id);
+          if (!bitmap) {
+            reloadNativeImage(latestImgClip.id);
+            return;
+          }
+          const imgClipLocalTime = currentPlayhead - latestImgClip.startTime;
+          let imgTransform = scaleTransformPositionForPreview(
+            getAnimatedTransform(
+              (latestImgClip.transform as ClipTransform) || DEFAULT_TRANSFORM,
+              latestImgClip.keyframes,
+              imgClipLocalTime,
+            ),
+            previewRes.scale,
+          );
+          if (latestImgClip.emphasisAnimation && latestImgClip.emphasisAnimation.type !== "none") {
+            const emphasisState = applyEmphasisAnimation(
+              latestImgClip.emphasisAnimation,
+              imgClipLocalTime,
+            );
+            imgTransform = {
+              ...imgTransform,
+              opacity: imgTransform.opacity * emphasisState.opacity,
+              scale: {
+                x: imgTransform.scale.x * emphasisState.scale * emphasisState.scaleX,
+                y: imgTransform.scale.y * emphasisState.scale * emphasisState.scaleY,
+              },
+              position: {
+                x: imgTransform.position.x + emphasisState.offsetX * canvas.width,
+                y: imgTransform.position.y + emphasisState.offsetY * canvas.height,
+              },
+              rotation: imgTransform.rotation + emphasisState.rotation,
+            };
+          }
+          drawFrameWithTransform(
+            ctx,
+            bitmap,
+            imgTransform,
+            canvas.width,
+            canvas.height,
+          );
+        };
+
         const activeClip = findClipAtTime(currentPlayhead);
 
         if (!activeClip) {
@@ -4601,39 +4688,7 @@ export const Preview: React.FC = () => {
             (a, b) => b.trackIndex - a.trackIndex,
           );
           for (const { clip: imgClip } of sortedImageClipsNoVideo) {
-            if (
-              currentPlayhead >= imgClip.startTime &&
-              currentPlayhead < imgClip.startTime + imgClip.duration
-            ) {
-              const bitmap = imageBitmapCache.get(imgClip.id);
-              if (!bitmap) reloadNativeImage(imgClip.id);
-              if (bitmap) {
-                const latestImgClip = (() => {
-                  for (const track of timelineTracksRef.current) {
-                    const found = track.clips.find((c) => c.id === imgClip.id);
-                    if (found) return found;
-                  }
-                  return imgClip;
-                })();
-                const imgClipLocalTime = currentPlayhead - imgClip.startTime;
-                const imgTransform = scaleTransformPositionForPreview(
-                  getAnimatedTransform(
-                    (latestImgClip.transform as ClipTransform) ||
-                      DEFAULT_TRANSFORM,
-                    latestImgClip.keyframes,
-                    imgClipLocalTime,
-                  ),
-                  previewRes.scale,
-                );
-                drawFrameWithTransform(
-                  ctx,
-                  bitmap,
-                  imgTransform,
-                  canvas.width,
-                  canvas.height,
-                );
-              }
-            }
+            drawNativeImageClip(imgClip);
           }
 
           const activeShapeClipsNoVideo = getActiveShapeClips(
@@ -4824,44 +4879,24 @@ export const Preview: React.FC = () => {
           );
         }
 
-        // Sort by track index descending (higher index = background = render first)
-        const sortedImageClips = [...imageClips].sort(
-          (a, b) => b.trackIndex - a.trackIndex,
-        );
-        for (const { clip: imgClip } of sortedImageClips) {
-          if (
-            currentPlayhead >= imgClip.startTime &&
-            currentPlayhead < imgClip.startTime + imgClip.duration
-          ) {
-            const bitmap = imageBitmapCache.get(imgClip.id);
-            if (!bitmap) reloadNativeImage(imgClip.id);
-            if (bitmap) {
-              const latestImgClip = (() => {
-                for (const track of timelineTracksRef.current) {
-                  const found = track.clips.find((c) => c.id === imgClip.id);
-                  if (found) return found;
-                }
-                return imgClip;
-              })();
-              const imgClipLocalTime = currentPlayhead - imgClip.startTime;
-              const imgTransform = scaleTransformPositionForPreview(
-                getAnimatedTransform(
-                  (latestImgClip.transform as ClipTransform) ||
-                    DEFAULT_TRANSFORM,
-                  latestImgClip.keyframes,
-                  imgClipLocalTime,
-                ),
-                previewRes.scale,
-              );
-              drawFrameWithTransform(
-                ctx,
-                bitmap,
-                imgTransform,
-                canvas.width,
-                canvas.height,
-              );
-            }
-          }
+        // Resolve the active video clip's live trackIndex so reordering tracks stays in sync.
+        const liveVideoTrackIndex = (() => {
+          const idx = timelineTracksRef.current.findIndex((track) =>
+            track.clips.some((c) => c.id === clip.id),
+          );
+          return idx >= 0 ? idx : activeClip.trackIndex;
+        })();
+        const liveImageEntries = imageClips.map((entry) => {
+          const idx = timelineTracksRef.current.findIndex((track) =>
+            track.clips.some((c) => c.id === entry.clip.id),
+          );
+          return idx >= 0 ? { clip: entry.clip, trackIndex: idx } : entry;
+        });
+        const { behind: backgroundImageClips, above: foregroundImageClips } =
+          partitionImageClipsByVideoLayer(liveImageEntries, liveVideoTrackIndex);
+
+        for (const { clip: imgClip } of backgroundImageClips) {
+          drawNativeImageClip(imgClip);
         }
 
         const allShapeClipsData = allShapeClipsRef.current;
@@ -4928,6 +4963,10 @@ export const Preview: React.FC = () => {
         );
         if (videoFrame !== video && videoFrame instanceof ImageBitmap) {
           videoFrame.close();
+        }
+        // Draw foreground image PIP overlays ON TOP of the playing video frame.
+        for (const { clip: imgClip } of foregroundImageClips) {
+          drawNativeImageClip(imgClip);
         }
         const subjectFrame = hasBehindSubjectText(activeTextClips)
           ? await captureSubjectFrame(ctx, canvas.width, canvas.height)
@@ -6986,6 +7025,7 @@ export const Preview: React.FC = () => {
           ...clipTransform,
           position: liveTransform.position,
           scale: liveTransform.scale,
+          rotation: liveTransform.rotation ?? clipTransform.rotation,
         }
       : clipTransform;
 
@@ -7073,6 +7113,7 @@ export const Preview: React.FC = () => {
       originX: canvasOffsetX + actualWidth / 2,
       originY: canvasOffsetY + actualHeight / 2,
       par: programPar,
+      rotation: transform.rotation,
     };
   }, [
     selectedClip,
@@ -7550,8 +7591,55 @@ export const Preview: React.FC = () => {
     playheadPosition,
   ]);
 
+  const captureTransformPointer = useCallback(
+    (e: React.PointerEvent<HTMLElement> | React.MouseEvent<HTMLElement>): number | null => {
+      if ("pointerId" in e) {
+        try {
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+        } catch {
+          // Window listeners still drive the gesture if capture is unavailable.
+        }
+        return e.pointerId;
+      }
+      return null;
+    },
+    [],
+  );
+
+  const registerPinchIfSecondPointer = useCallback(
+    (
+      e: React.PointerEvent<HTMLElement> | React.MouseEvent<HTMLElement>,
+      targetType: "clip" | "text-clip" | "shape-clip",
+      clipId: string,
+      transform: { position: { x: number; y: number }; scale: { x: number; y: number }; rotation: number },
+    ): boolean => {
+      if (!("pointerId" in e)) return false;
+      activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointersRef.current.size < 2) return false;
+      const pts = Array.from(activePointersRef.current.values());
+      const [p1, p2] = pts;
+      beginCanvasGesture();
+      isInteractingRef.current = true;
+      pinchStartRef.current = {
+        targetType,
+        clipId,
+        distance: computePointerDistance(p1, p2),
+        angle: computePointerAngle(p1, p2),
+        scaleX: transform.scale.x,
+        scaleY: transform.scale.y,
+        rotation: transform.rotation,
+        position: { x: transform.position.x, y: transform.position.y },
+      };
+      setInteractionTargetType(targetType);
+      interactionTargetIdRef.current = clipId;
+      setInteractionMode("resize");
+      return true;
+    },
+    [beginCanvasGesture],
+  );
+
   const handleHandleMouseDown = useCallback(
-    (e: React.MouseEvent, handle: HandlePosition) => {
+    (e: React.PointerEvent<HTMLElement> | React.MouseEvent<HTMLElement>, handle: HandlePosition) => {
       e.stopPropagation();
       e.preventDefault();
 
@@ -7566,26 +7654,32 @@ export const Preview: React.FC = () => {
         anchor: { x: 0.5, y: 0.5 },
       };
 
+      const pointerId = captureTransformPointer(e);
+      if (registerPinchIfSecondPointer(e, "clip", clip.id, transform)) return;
       beginCanvasGesture();
       isInteractingRef.current = true;
+      setInteractionTargetType("clip");
+      interactionTargetIdRef.current = clip.id;
       setInteractionMode("resize");
       setActiveHandle(handle);
       interactionStartRef.current = {
         x: e.clientX,
         y: e.clientY,
+        pointerId,
         transform: {
           x: transform.position.x,
           y: transform.position.y,
           scaleX: transform.scale.x,
           scaleY: transform.scale.y,
+          rotation: transform.rotation ?? 0,
         },
       };
     },
-    [selectedClip, clipAtPlayhead, beginCanvasGesture],
+    [selectedClip, clipAtPlayhead, beginCanvasGesture, captureTransformPointer, registerPinchIfSecondPointer],
   );
 
   const handleClipMouseDown = useCallback(
-    (e: React.MouseEvent) => {
+    (e: React.PointerEvent<HTMLElement> | React.MouseEvent<HTMLElement>) => {
       e.stopPropagation();
       e.preventDefault();
 
@@ -7600,25 +7694,65 @@ export const Preview: React.FC = () => {
         anchor: { x: 0.5, y: 0.5 },
       };
 
+      const pointerId = captureTransformPointer(e);
+      if (registerPinchIfSecondPointer(e, "clip", clip.id, transform)) return;
       beginCanvasGesture();
       isInteractingRef.current = true;
+      setInteractionTargetType("clip");
+      interactionTargetIdRef.current = clip.id;
       setInteractionMode("move");
       interactionStartRef.current = {
         x: e.clientX,
         y: e.clientY,
+        pointerId,
         transform: {
           x: transform.position.x,
           y: transform.position.y,
           scaleX: transform.scale.x,
           scaleY: transform.scale.y,
+          rotation: transform.rotation ?? 0,
         },
       };
     },
-    [selectedClip, clipAtPlayhead, beginCanvasGesture],
+    [selectedClip, clipAtPlayhead, beginCanvasGesture, captureTransformPointer, registerPinchIfSecondPointer],
+  );
+
+  const handleClipRotateStart = useCallback(
+    (e: React.PointerEvent<HTMLElement> | React.MouseEvent<HTMLElement>) => {
+      e.stopPropagation();
+      e.preventDefault();
+      const clip = selectedClip || clipAtPlayhead;
+      if (!clip || !clipBounds || !overlayRef.current) return;
+      const rect = overlayRef.current.getBoundingClientRect();
+      const center = { x: rect.left + clipBounds.centerX, y: rect.top + clipBounds.centerY };
+      const transform = clip.transform || DEFAULT_TRANSFORM;
+      const pointerId = captureTransformPointer(e);
+      beginCanvasGesture();
+      isInteractingRef.current = true;
+      setInteractionTargetType("clip");
+      interactionTargetIdRef.current = clip.id;
+      setInteractionMode("rotate");
+      interactionStartRef.current = {
+        x: e.clientX,
+        y: e.clientY,
+        pointerId,
+        centerX: center.x,
+        centerY: center.y,
+        startAngle: computeAngleDegrees(center, { x: e.clientX, y: e.clientY }),
+        transform: {
+          x: transform.position.x,
+          y: transform.position.y,
+          scaleX: transform.scale.x,
+          scaleY: transform.scale.y,
+          rotation: transform.rotation ?? 0,
+        },
+      };
+    },
+    [selectedClip, clipAtPlayhead, clipBounds, beginCanvasGesture, captureTransformPointer],
   );
 
   const handleTextClipMouseDown = useCallback(
-    (e: React.MouseEvent) => {
+    (e: React.PointerEvent<HTMLElement> | React.MouseEvent<HTMLElement>) => {
       e.stopPropagation();
       e.preventDefault();
 
@@ -7626,6 +7760,8 @@ export const Preview: React.FC = () => {
 
       const { transform } = activeTextClip;
 
+      const pointerId = captureTransformPointer(e);
+      if (registerPinchIfSecondPointer(e, "text-clip", activeTextClip.id, transform)) return;
       beginCanvasGesture();
       isInteractingRef.current = true;
       setInteractionMode("move");
@@ -7634,19 +7770,21 @@ export const Preview: React.FC = () => {
       interactionStartRef.current = {
         x: e.clientX,
         y: e.clientY,
+        pointerId,
         transform: {
           x: transform.position.x,
           y: transform.position.y,
           scaleX: transform.scale.x,
           scaleY: transform.scale.y,
+          rotation: transform.rotation ?? 0,
         },
       };
     },
-    [activeTextClip, beginCanvasGesture],
+    [activeTextClip, beginCanvasGesture, captureTransformPointer, registerPinchIfSecondPointer],
   );
 
   const handleTextHandleMouseDown = useCallback(
-    (e: React.MouseEvent, handle: HandlePosition) => {
+    (e: React.PointerEvent<HTMLElement> | React.MouseEvent<HTMLElement>, handle: HandlePosition) => {
       e.stopPropagation();
       e.preventDefault();
 
@@ -7654,6 +7792,8 @@ export const Preview: React.FC = () => {
 
       const { transform } = activeTextClip;
 
+      const pointerId = captureTransformPointer(e);
+      if (registerPinchIfSecondPointer(e, "text-clip", activeTextClip.id, transform)) return;
       beginCanvasGesture();
       isInteractingRef.current = true;
       setInteractionMode("resize");
@@ -7663,19 +7803,57 @@ export const Preview: React.FC = () => {
       interactionStartRef.current = {
         x: e.clientX,
         y: e.clientY,
+        pointerId,
         transform: {
           x: transform.position.x,
           y: transform.position.y,
           scaleX: transform.scale.x,
           scaleY: transform.scale.y,
+          rotation: transform.rotation ?? 0,
         },
       };
     },
-    [activeTextClip, beginCanvasGesture],
+    [activeTextClip, beginCanvasGesture, captureTransformPointer, registerPinchIfSecondPointer],
+  );
+
+  const handleTextRotateStart = useCallback(
+    (e: React.PointerEvent<HTMLElement> | React.MouseEvent<HTMLElement>) => {
+      e.stopPropagation();
+      e.preventDefault();
+      if (!activeTextClip || !textClipBounds || !overlayRef.current) return;
+      const rect = overlayRef.current.getBoundingClientRect();
+      const center = {
+        x: rect.left + textClipBounds.x + textClipBounds.originX,
+        y: rect.top + textClipBounds.y + textClipBounds.originY,
+      };
+      const { transform } = activeTextClip;
+      const pointerId = captureTransformPointer(e);
+      beginCanvasGesture();
+      isInteractingRef.current = true;
+      setInteractionTargetType("text-clip");
+      interactionTargetIdRef.current = activeTextClip.id;
+      setInteractionMode("rotate");
+      interactionStartRef.current = {
+        x: e.clientX,
+        y: e.clientY,
+        pointerId,
+        centerX: center.x,
+        centerY: center.y,
+        startAngle: computeAngleDegrees(center, { x: e.clientX, y: e.clientY }),
+        transform: {
+          x: transform.position.x,
+          y: transform.position.y,
+          scaleX: transform.scale.x,
+          scaleY: transform.scale.y,
+          rotation: transform.rotation ?? 0,
+        },
+      };
+    },
+    [activeTextClip, textClipBounds, beginCanvasGesture, captureTransformPointer],
   );
 
   const handleShapeClipMouseDown = useCallback(
-    (e: React.MouseEvent) => {
+    (e: React.PointerEvent<HTMLElement> | React.MouseEvent<HTMLElement>) => {
       e.stopPropagation();
       e.preventDefault();
 
@@ -7683,6 +7861,8 @@ export const Preview: React.FC = () => {
 
       const { transform } = activeShapeClip;
 
+      const pointerId = captureTransformPointer(e);
+      if (registerPinchIfSecondPointer(e, "shape-clip", activeShapeClip.id, transform)) return;
       beginCanvasGesture();
       isInteractingRef.current = true;
       setInteractionMode("move");
@@ -7691,19 +7871,21 @@ export const Preview: React.FC = () => {
       interactionStartRef.current = {
         x: e.clientX,
         y: e.clientY,
+        pointerId,
         transform: {
           x: transform.position.x,
           y: transform.position.y,
           scaleX: transform.scale.x,
           scaleY: transform.scale.y,
+          rotation: transform.rotation ?? 0,
         },
       };
     },
-    [activeShapeClip, beginCanvasGesture],
+    [activeShapeClip, beginCanvasGesture, captureTransformPointer, registerPinchIfSecondPointer],
   );
 
   const handleShapeHandleMouseDown = useCallback(
-    (e: React.MouseEvent, handle: HandlePosition) => {
+    (e: React.PointerEvent<HTMLElement> | React.MouseEvent<HTMLElement>, handle: HandlePosition) => {
       e.stopPropagation();
       e.preventDefault();
 
@@ -7711,6 +7893,8 @@ export const Preview: React.FC = () => {
 
       const { transform } = activeShapeClip;
 
+      const pointerId = captureTransformPointer(e);
+      if (registerPinchIfSecondPointer(e, "shape-clip", activeShapeClip.id, transform)) return;
       beginCanvasGesture();
       isInteractingRef.current = true;
       setInteractionMode("resize");
@@ -7720,15 +7904,50 @@ export const Preview: React.FC = () => {
       interactionStartRef.current = {
         x: e.clientX,
         y: e.clientY,
+        pointerId,
         transform: {
           x: transform.position.x,
           y: transform.position.y,
           scaleX: transform.scale.x,
           scaleY: transform.scale.y,
+          rotation: transform.rotation ?? 0,
         },
       };
     },
-    [activeShapeClip, beginCanvasGesture],
+    [activeShapeClip, beginCanvasGesture, captureTransformPointer, registerPinchIfSecondPointer],
+  );
+
+  const handleShapeRotateStart = useCallback(
+    (e: React.PointerEvent<HTMLElement> | React.MouseEvent<HTMLElement>) => {
+      e.stopPropagation();
+      e.preventDefault();
+      if (!activeShapeClip || !shapeClipBounds || !overlayRef.current) return;
+      const rect = overlayRef.current.getBoundingClientRect();
+      const center = { x: rect.left + shapeClipBounds.centerX, y: rect.top + shapeClipBounds.centerY };
+      const { transform } = activeShapeClip;
+      const pointerId = captureTransformPointer(e);
+      beginCanvasGesture();
+      isInteractingRef.current = true;
+      setInteractionTargetType("shape-clip");
+      interactionTargetIdRef.current = activeShapeClip.id;
+      setInteractionMode("rotate");
+      interactionStartRef.current = {
+        x: e.clientX,
+        y: e.clientY,
+        pointerId,
+        centerX: center.x,
+        centerY: center.y,
+        startAngle: computeAngleDegrees(center, { x: e.clientX, y: e.clientY }),
+        transform: {
+          x: transform.position.x,
+          y: transform.position.y,
+          scaleX: transform.scale.x,
+          scaleY: transform.scale.y,
+          rotation: transform.rotation ?? 0,
+        },
+      };
+    },
+    [activeShapeClip, shapeClipBounds, beginCanvasGesture, captureTransformPointer],
   );
 
   const handleGraphicsMouseMove = useCallback(
@@ -7744,22 +7963,299 @@ export const Preview: React.FC = () => {
     [interactionMode, findGraphicClipAtPoint],
   );
 
+  const findPreviewHitAtPoint = useCallback(
+    (
+      clientX: number,
+      clientY: number,
+    ): { type: "text-clip" | "shape-clip" | "clip"; id: string; trackId?: string } | null => {
+      if (!canvasRef.current || !overlayRef.current) return null;
+      const overlayRect = overlayRef.current.getBoundingClientRect();
+      const canvasRect = canvasRef.current.getBoundingClientRect();
+      if (canvasRect.width <= 0 || canvasRect.height <= 0) return null;
+
+      const point = { x: clientX - overlayRect.left, y: clientY - overlayRect.top };
+      const canvasWidth = programWidth;
+      const canvasHeight = settings.height;
+      const canvasAspect = canvasWidth / canvasHeight;
+      const elementAspect = canvasRect.width / canvasRect.height;
+
+      let actualWidth: number;
+      let actualHeight: number;
+      let letterboxOffsetX = 0;
+      let letterboxOffsetY = 0;
+      if (elementAspect > canvasAspect) {
+        actualHeight = canvasRect.height;
+        actualWidth = actualHeight * canvasAspect;
+        letterboxOffsetX = (canvasRect.width - actualWidth) / 2;
+      } else {
+        actualWidth = canvasRect.width;
+        actualHeight = actualWidth / canvasAspect;
+        letterboxOffsetY = (canvasRect.height - actualHeight) / 2;
+      }
+      const displayScale = actualWidth / canvasWidth;
+      const canvasOffsetX = canvasRect.left - overlayRect.left + letterboxOffsetX;
+      const canvasOffsetY = canvasRect.top - overlayRect.top + letterboxOffsetY;
+
+      // 1. Active text clips (top-most first by track index)
+      const activeTexts = getActiveTextClips(allTextClips, playheadPosition);
+      for (let i = activeTexts.length - 1; i >= 0; i--) {
+        const tc = activeTexts[i];
+        const captionMetrics = getTitleEngine()?.measureText(
+          tc.text, tc.style, getCaptionWrapWidth(tc, canvasWidth),
+        );
+        const lines = captionMetrics?.lines.map((line) => line.text) ?? tc.text.split("\n");
+        const lineHeight = tc.style.fontSize * tc.style.lineHeight;
+        const estimatedWidth = captionMetrics?.width ??
+          tc.style.fontSize * Math.max(...lines.map((l) => l.length)) * 0.6;
+        const layout = textSelectionLayout(estimatedWidth, lines.length, lineHeight, tc.style, tc.transform);
+        const posX = tc.transform.position.x * canvasWidth * displayScale;
+        const posY = tc.transform.position.y * canvasHeight * displayScale;
+        const x = canvasOffsetX + posX + layout.left * displayScale;
+        const y = canvasOffsetY + posY + layout.top * displayScale;
+        const pad = phone ? 10 : 4;
+        if (
+          isPointInRotatedRect(point, {
+            x: x - pad,
+            y: y - pad,
+            width: layout.width * displayScale + pad * 2,
+            height: layout.height * displayScale + pad * 2,
+            originX: canvasOffsetX + posX,
+            originY: canvasOffsetY + posY,
+            rotationDeg: tc.transform.rotation ?? 0,
+          })
+        ) {
+          return { type: "text-clip", id: tc.id, trackId: tc.trackId };
+        }
+      }
+
+      // 2. Active shape / SVG / sticker clips
+      const graphicHit = findGraphicClipAtPoint(clientX, clientY);
+      if (graphicHit) {
+        return { type: "shape-clip", id: graphicHit.id, trackId: graphicHit.trackId };
+      }
+
+      // 3. Active video/image clips (lower trackIndex = foreground = hit-test first)
+      for (const track of timelineTracks) {
+        if (track.hidden) continue;
+        for (const clip of track.clips) {
+          if (!mediaClipHasVisual(clip)) continue;
+          if (playheadPosition < clip.startTime || playheadPosition >= clip.startTime + clip.duration) continue;
+          const t = clip.transform || DEFAULT_TRANSFORM;
+          const fitMode = !t.fitMode || t.fitMode === "none" ? "contain" : t.fitMode;
+          const mediaItem = getMediaItem(clip.mediaId);
+          const displaySize = mediaItem ? interpretedDisplaySize(mediaItem) : null;
+          const mediaWidth = displaySize?.width && displaySize.width > 0 ? displaySize.width : canvasWidth;
+          const mediaHeight = displaySize?.height && displaySize.height > 0 ? displaySize.height : canvasHeight;
+          const mediaAspect = mediaWidth / mediaHeight;
+          let baseWidth = canvasWidth;
+          let baseHeight = canvasHeight;
+          if (fitMode === "cover") {
+            if (mediaAspect > canvasAspect) {
+              baseHeight = canvasHeight;
+              baseWidth = canvasHeight * mediaAspect;
+            } else {
+              baseWidth = canvasWidth;
+              baseHeight = canvasWidth / mediaAspect;
+            }
+          } else if (fitMode !== "stretch") {
+            if (mediaAspect > canvasAspect) {
+              baseWidth = canvasWidth;
+              baseHeight = canvasWidth / mediaAspect;
+            } else {
+              baseHeight = canvasHeight;
+              baseWidth = canvasHeight * mediaAspect;
+            }
+          }
+          const clipWidth = baseWidth * t.scale.x * displayScale;
+          const clipHeight = baseHeight * t.scale.y * displayScale;
+          const centerX = canvasOffsetX + actualWidth / 2 + t.position.x * programPar * displayScale;
+          const centerY = canvasOffsetY + actualHeight / 2 + t.position.y * displayScale;
+          if (
+            isPointInRotatedRect(point, {
+              x: centerX - clipWidth / 2,
+              y: centerY - clipHeight / 2,
+              width: clipWidth,
+              height: clipHeight,
+              originX: centerX,
+              originY: centerY,
+              rotationDeg: t.rotation ?? 0,
+            })
+          ) {
+            return { type: "clip", id: clip.id, trackId: track.id };
+          }
+        }
+      }
+      return null;
+    },
+    [
+      allTextClips,
+      findGraphicClipAtPoint,
+      getMediaItem,
+      getTitleEngine,
+      mediaClipHasVisual,
+      phone,
+      playheadPosition,
+      programPar,
+      programWidth,
+      settings.height,
+      timelineTracks,
+    ],
+  );
+
   const handleGraphicsClick = useCallback(
     (e: React.MouseEvent) => {
-      if (interactionMode !== "none") return;
-
-      const clip = findGraphicClipAtPoint(e.clientX, e.clientY);
-      if (clip) {
-        select({ type: "shape-clip", id: clip.id });
+      if (suppressNextPreviewClickRef.current) {
+        suppressNextPreviewClickRef.current = false;
         e.stopPropagation();
+        return;
+      }
+      if (interactionMode !== "none" || cropMode || motionPathMode) return;
+      if (previewTapRef.current?.moved) return;
+      if (useMaskPenStore.getState().active) return;
+
+      const hit = findPreviewHitAtPoint(e.clientX, e.clientY);
+      if (hit) {
+        select(hit.trackId ? { type: hit.type, id: hit.id, trackId: hit.trackId } : { type: hit.type, id: hit.id });
+        e.stopPropagation();
+        if (phone && hit.type === "text-clip") {
+          const now = performance.now();
+          if (lastTextTapRef.current && lastTextTapRef.current.id === hit.id && now - lastTextTapRef.current.time < 350) {
+            setEditingTextClipId(hit.id);
+            lastTextTapRef.current = null;
+          } else {
+            lastTextTapRef.current = { id: hit.id, time: now };
+          }
+        }
+      } else if (phone) {
+        useUIStore.getState().clearSelection();
+        setEditingTextClipId(null);
       }
     },
-    [interactionMode, findGraphicClipAtPoint, select],
+    [interactionMode, cropMode, motionPathMode, findPreviewHitAtPoint, select, phone],
   );
 
   const handleMouseMove = useCallback(
-    (e: React.MouseEvent) => {
+    (e: { clientX: number; clientY: number; altKey?: boolean; pointerId?: number }) => {
+      // Multi-touch pinch-to-resize + twist-to-rotate
+      if (typeof e.pointerId === "number" && activePointersRef.current.has(e.pointerId)) {
+        activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (pinchStartRef.current && activePointersRef.current.size >= 2) {
+        const [p1, p2] = Array.from(activePointersRef.current.values());
+        const pinch = pinchStartRef.current;
+        const result = computePinchTransform({
+          startDistance: pinch.distance,
+          currentDistance: computePointerDistance(p1, p2),
+          startAngle: pinch.angle,
+          currentAngle: computePointerAngle(p1, p2),
+          startScaleX: pinch.scaleX,
+          startScaleY: pinch.scaleY,
+          startRotation: pinch.rotation,
+        });
+        if (pinch.targetType === "text-clip" || pinch.targetType === "shape-clip") {
+          pendingOverlayTransformRef.current = {
+            kind: pinch.targetType === "text-clip" ? "text" : "shape",
+            clipId: pinch.clipId,
+            transform: result,
+          };
+          if (!rafIdRef.current) {
+            rafIdRef.current = requestAnimationFrame(() => {
+              const now = performance.now();
+              if (now - lastStoreUpdateRef.current >= STORE_UPDATE_THROTTLE_MS) {
+                lastStoreUpdateRef.current = now;
+                flushOverlayTransform();
+              }
+              rafIdRef.current = null;
+            });
+          }
+        } else {
+          pendingTransformRef.current = { clipId: pinch.clipId, transform: result };
+          setLiveTransform({ position: pinch.position, scale: result.scale, rotation: result.rotation });
+          if (!rafIdRef.current) {
+            rafIdRef.current = requestAnimationFrame(() => {
+              const now = performance.now();
+              if (pendingTransformRef.current && now - lastStoreUpdateRef.current >= STORE_UPDATE_THROTTLE_MS) {
+                lastStoreUpdateRef.current = now;
+                updateClipTransform(pendingTransformRef.current.clipId, pendingTransformRef.current.transform);
+              }
+              rafIdRef.current = null;
+            });
+          }
+        }
+        return;
+      }
+
       if (interactionMode === "none" || !interactionStartRef.current) return;
+      if (
+        typeof e.pointerId === "number" &&
+        interactionStartRef.current.pointerId != null &&
+        e.pointerId !== interactionStartRef.current.pointerId
+      ) {
+        return;
+      }
+
+      if (
+        interactionMode === "rotate" &&
+        interactionStartRef.current.centerX !== undefined &&
+        interactionStartRef.current.centerY !== undefined &&
+        interactionStartRef.current.startAngle !== undefined
+      ) {
+        const currentAngle = computeAngleDegrees(
+          { x: interactionStartRef.current.centerX, y: interactionStartRef.current.centerY },
+          { x: e.clientX, y: e.clientY },
+        );
+        const deltaAngle = normalizeDegrees(currentAngle - interactionStartRef.current.startAngle);
+        const rotation = normalizeDegrees(interactionStartRef.current.transform.rotation + deltaAngle);
+        const targetId = interactionTargetIdRef.current;
+        if (interactionTargetType === "text-clip" && targetId) {
+          pendingOverlayTransformRef.current = { kind: "text", clipId: targetId, transform: { rotation } };
+          if (!rafIdRef.current) {
+            rafIdRef.current = requestAnimationFrame(() => {
+              const now = performance.now();
+              if (now - lastStoreUpdateRef.current >= STORE_UPDATE_THROTTLE_MS) {
+                lastStoreUpdateRef.current = now;
+                flushOverlayTransform();
+              }
+              rafIdRef.current = null;
+            });
+          }
+          return;
+        }
+        if (interactionTargetType === "shape-clip" && targetId) {
+          pendingOverlayTransformRef.current = { kind: "shape", clipId: targetId, transform: { rotation } };
+          if (!rafIdRef.current) {
+            rafIdRef.current = requestAnimationFrame(() => {
+              const now = performance.now();
+              if (now - lastStoreUpdateRef.current >= STORE_UPDATE_THROTTLE_MS) {
+                lastStoreUpdateRef.current = now;
+                flushOverlayTransform();
+              }
+              rafIdRef.current = null;
+            });
+          }
+          return;
+        }
+        const clip = selectedClip || clipAtPlayhead;
+        if (clip) {
+          pendingTransformRef.current = { clipId: clip.id, transform: { rotation } };
+          setLiveTransform({
+            position: { x: interactionStartRef.current.transform.x, y: interactionStartRef.current.transform.y },
+            scale: { x: interactionStartRef.current.transform.scaleX, y: interactionStartRef.current.transform.scaleY },
+            rotation,
+          });
+          if (!rafIdRef.current) {
+            rafIdRef.current = requestAnimationFrame(() => {
+              const now = performance.now();
+              if (pendingTransformRef.current && now - lastStoreUpdateRef.current >= STORE_UPDATE_THROTTLE_MS) {
+                lastStoreUpdateRef.current = now;
+                updateClipTransform(pendingTransformRef.current.clipId, pendingTransformRef.current.transform);
+              }
+              rafIdRef.current = null;
+            });
+          }
+        }
+        return;
+      }
 
       if (
         interactionTargetType === "text-clip" &&
@@ -8095,10 +8591,12 @@ export const Preview: React.FC = () => {
       const currentTransform = clip.transform || {
         position: { x: 0, y: 0 },
         scale: { x: 1, y: 1 },
+        rotation: 0,
       };
       setLiveTransform({
         position: newTransform.position || currentTransform.position,
         scale: newTransform.scale || currentTransform.scale,
+        rotation: currentTransform.rotation ?? 0,
       });
 
       if (!rafIdRef.current) {
@@ -8139,7 +8637,18 @@ export const Preview: React.FC = () => {
     ],
   );
 
-  const handleMouseUp = useCallback(() => {
+  const handleMouseUp = useCallback((pointerId?: number) => {
+    if (typeof pointerId === "number") {
+      activePointersRef.current.delete(pointerId);
+      if (activePointersRef.current.size < 2) {
+        pinchStartRef.current = null;
+      }
+    } else {
+      activePointersRef.current.clear();
+      pinchStartRef.current = null;
+    }
+    if (activePointersRef.current.size > 0 && pinchStartRef.current) return;
+
     flushOverlayTransform();
     let transformCommit: ReturnType<typeof updateClipTransform> | null = null;
     if (pendingTransformRef.current) {
@@ -8166,6 +8675,10 @@ export const Preview: React.FC = () => {
     setCanvasSnapGuides({ x: null, y: null });
 
     if (wasInteracting) {
+      suppressNextPreviewClickRef.current = true;
+      window.setTimeout(() => {
+        suppressNextPreviewClickRef.current = false;
+      }, 80);
       if (transformCommit) {
         void transformCommit.then(() => requestPausedFrameRef.current(useTimelineStore.getState().playheadPosition));
       } else {
@@ -8193,51 +8706,22 @@ export const Preview: React.FC = () => {
 
   useEffect(() => {
     if (interactionMode !== "none") {
-      const handleGlobalMouseUp = () => {
-        flushOverlayTransform();
-        let transformCommit: ReturnType<
-          typeof updateClipTransform
-        > | null = null;
-        if (pendingTransformRef.current) {
-          transformCommit = updateClipTransform(
-            pendingTransformRef.current.clipId,
-            pendingTransformRef.current.transform,
-          );
-          pendingTransformRef.current = null;
-        }
-        finishCanvasGesture();
-        if (rafIdRef.current) {
-          cancelAnimationFrame(rafIdRef.current);
-          rafIdRef.current = null;
-        }
+      const onPointerMove = (event: PointerEvent) => handleMouseMove(event);
+      const onPointerUp = (event: PointerEvent) => handleMouseUp(event.pointerId);
+      const onMouseUp = () => handleMouseUp();
 
-        const wasInteracting = isInteractingRef.current;
-        isInteractingRef.current = false;
-        setInteractionMode("none");
-        setActiveHandle(null);
-        interactionStartRef.current = null;
-        setLiveTransform(null);
-
-        if (wasInteracting) {
-          if (transformCommit) {
-            void transformCommit.then(() =>
-              requestPausedFrameRef.current(useTimelineStore.getState().playheadPosition),
-            );
-          } else {
-            requestPausedFrameRef.current(useTimelineStore.getState().playheadPosition);
-          }
-        }
+      window.addEventListener("pointermove", onPointerMove);
+      window.addEventListener("pointerup", onPointerUp);
+      window.addEventListener("pointercancel", onPointerUp);
+      window.addEventListener("mouseup", onMouseUp);
+      return () => {
+        window.removeEventListener("pointermove", onPointerMove);
+        window.removeEventListener("pointerup", onPointerUp);
+        window.removeEventListener("pointercancel", onPointerUp);
+        window.removeEventListener("mouseup", onMouseUp);
       };
-
-      window.addEventListener("mouseup", handleGlobalMouseUp);
-      return () => window.removeEventListener("mouseup", handleGlobalMouseUp);
     }
-  }, [
-    interactionMode,
-    updateClipTransform,
-    flushOverlayTransform,
-    finishCanvasGesture,
-  ]);
+  }, [interactionMode, handleMouseMove, handleMouseUp]);
 
   const handleSkipBack = useCallback(() => {
     seekRelative(-5);
@@ -8589,7 +9073,7 @@ export const Preview: React.FC = () => {
         } ${zoomLevel > 1 ? "overflow-auto" : ""}`}
         data-preview-zoomed={zoomLevel > 1}
         onMouseMove={interactionMode !== "none" ? handleMouseMove : undefined}
-        onMouseUp={handleMouseUp}
+        onMouseUp={() => handleMouseUp()}
       >
         <div className="workspace-preview-meta"><span>{settings.width}×{settings.height} · {Math.round(previewFrameSize.width / programWidth * 100)}%</span><span>{previewLabelAt(previewLabelIndex, playheadPosition)}</span></div>
         <EmptyProjectStart />
@@ -8614,6 +9098,17 @@ export const Preview: React.FC = () => {
             flexShrink: zoomLevel > 1 ? 0 : undefined,
             maxWidth: zoomLevel > 1 ? "none" : "100%",
             maxHeight: phoneFrameRemainder || zoomLevel > 1 ? "none" : "100%",
+          }}
+          onPointerDown={(e) => {
+            previewTapRef.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+          }}
+          onPointerMove={(e) => {
+            const tap = previewTapRef.current;
+            if (tap && tap.pointerId === e.pointerId && !tap.moved) {
+              if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 8) {
+                tap.moved = true;
+              }
+            }
           }}
           onMouseMove={!isPlaying ? handleGraphicsMouseMove : undefined}
           onClick={!isPlaying ? handleGraphicsClick : undefined}
@@ -8745,11 +9240,22 @@ export const Preview: React.FC = () => {
 
           {/* Resize/Transform Overlay */}
           {!cropMode && showResizeHandles && clipBounds && (
-            <div data-video-transform-handles className="absolute pointer-events-none"
-              style={{ left: clipBounds.x, top: clipBounds.y, width: clipBounds.width, height: clipBounds.height }}>
+            <div data-video-transform-handles
+              data-compact-gizmo={clipBounds.width < 72 || clipBounds.height < 72 ? "true" : undefined}
+              className="absolute pointer-events-none"
+              style={{
+                left: clipBounds.x,
+                top: clipBounds.y,
+                width: clipBounds.width,
+                height: clipBounds.height,
+                transform: clipBounds.rotation ? `rotate(${clipBounds.rotation}deg)` : undefined,
+                transformOrigin: "center center",
+              }}>
               <PreviewTransformControls kind="clip" aspectLocked={lockAspectRatio}
+                phone={phone}
                 onToggleAspect={() => setLockAspectRatio(value => !value)}
                 onMove={handleClipMouseDown} onResize={handleHandleMouseDown}
+                onRotate={handleClipRotateStart}
                 onFocusCanvas={() => containerRef.current?.focus({ preventScroll: true })} />
             </div>
           )}
@@ -8763,7 +9269,7 @@ export const Preview: React.FC = () => {
                 transform: `rotate(${selectedTextClip?.transform.rotation ?? 0}deg)`,
                 transformOrigin: `${textClipBounds.originX}px ${textClipBounds.originY}px`,
               }}>
-              {!editingTextClip && (
+              {!editingTextClip && !phone && (
                 <div data-text-edit-hit-area aria-hidden="true"
                   className="absolute inset-0 pointer-events-auto cursor-text"
                   onDoubleClick={(event) => {
@@ -8772,16 +9278,22 @@ export const Preview: React.FC = () => {
                   }} />
               )}
               <PreviewTransformControls kind="text" aspectLocked={lockAspectRatio}
+                phone={phone}
                 onToggleAspect={() => setLockAspectRatio(value => !value)}
                 onMove={handleTextClipMouseDown} onResize={handleTextHandleMouseDown}
+                onRotate={handleTextRotateStart}
+                onDoubleClick={(event) => {
+                  event.stopPropagation();
+                  if (selectedTextClip) setEditingTextClipId(selectedTextClip.id);
+                }}
                 onFocusCanvas={() => containerRef.current?.focus({ preventScroll: true })}
-                moveStyle={{
+                moveStyle={!phone ? {
                   left: textClipBounds.height < 40
-                    ? textClipBounds.x < (phone ? 78 : 52)
-                      ? `calc(100% + ${phone ? 34 : 12}px)` : phone ? -78 : -52
+                    ? textClipBounds.x < 52
+                      ? "calc(100% + 12px)" : -52
                     : "50%",
                   transform: textClipBounds.height < 40 ? "translateY(-50%)" : "translate(-50%, -50%)",
-                }} />
+                } : undefined} />
             </div>
           )}
 
@@ -8807,11 +9319,22 @@ export const Preview: React.FC = () => {
 
           {/* Shape Clip Resize/Transform Overlay */}
           {showShapeClipHandles && shapeClipBounds && (
-            <div data-shape-transform-handles className="absolute pointer-events-none"
-              style={{ left: shapeClipBounds.x, top: shapeClipBounds.y, width: shapeClipBounds.width, height: shapeClipBounds.height }}>
+            <div data-shape-transform-handles
+              data-compact-gizmo={shapeClipBounds.width < 72 || shapeClipBounds.height < 72 ? "true" : undefined}
+              className="absolute pointer-events-none"
+              style={{
+                left: shapeClipBounds.x,
+                top: shapeClipBounds.y,
+                width: shapeClipBounds.width,
+                height: shapeClipBounds.height,
+                transform: selectedShapeClip.transform.rotation ? `rotate(${selectedShapeClip.transform.rotation}deg)` : undefined,
+                transformOrigin: "center center",
+              }}>
               <PreviewTransformControls kind="graphic" aspectLocked={lockAspectRatio}
+                phone={phone}
                 onToggleAspect={() => setLockAspectRatio(value => !value)}
                 onMove={handleShapeClipMouseDown} onResize={handleShapeHandleMouseDown}
+                onRotate={handleShapeRotateStart}
                 onFocusCanvas={() => containerRef.current?.focus({ preventScroll: true })}
                 showBorder={selectedShapeClip.type !== "svg"} />
             </div>

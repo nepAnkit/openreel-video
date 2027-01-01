@@ -222,17 +222,20 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clipLevel, group, unavailable, guardReason, ids, media, onPanel, openCaptions, project, selectClipAtPlayhead]);
 
-  // Header search button opens the all-tools sheet.
+  // Header search button opens the all-tools sheet; mobile + menu can also trigger text/overlay directly.
   useEffect(() => {
     const open = () => setToolsOpen(true);
     const addText = () => { setSheetClipId(null); setSheet("text"); };
+    const addOverlay = () => { overlayInput.current?.click(); };
     const inspector = () => onPanel("inspector");
     window.addEventListener("videdits:find-tool", open);
     window.addEventListener("videdits:add-text", addText);
+    window.addEventListener("videdits:add-overlay", addOverlay);
     window.addEventListener("videdits:open-inspector", inspector);
     return () => {
       window.removeEventListener("videdits:find-tool", open);
       window.removeEventListener("videdits:add-text", addText);
+      window.removeEventListener("videdits:add-overlay", addOverlay);
       window.removeEventListener("videdits:open-inspector", inspector);
     };
   }, [onPanel]);

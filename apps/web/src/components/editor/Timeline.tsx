@@ -57,6 +57,8 @@ import { usePhoneEditor } from "../../hooks/usePhoneEditor";
 import { usePhoneTimeline } from "./mobile/usePhoneTimeline";
 import { importFilesToTimeline } from "../../services/import-to-timeline";
 import { phoneTrackLayout, phoneKeyframesHeight, phoneDecorationScroll } from "./mobile/mobile-timeline-layout";
+import { MobileAddSheet } from "./mobile/MobileAddSheet";
+import { MobileTrackStrip } from "./mobile/MobileTrackStrip";
 import "./mobile/mobile-timeline.css";
 import { useUIStore } from "../../stores/ui-store";
 import { toast } from "../../stores/notification-store";
@@ -1056,6 +1058,50 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
         : track.type === "text" ? 3 : 4;
     return [...tracks].sort((a, b) => rank(a) - rank(b));
   }, [tracks, phone]);
+
+  const handleSelectTrack = useCallback((trackId: string) => {
+    useUIStore.getState().select({ type: "track", id: trackId });
+    if (!phone) return;
+    requestAnimationFrame(() => {
+      const lane = tracksRef.current?.querySelector(`[data-track-lane="${CSS.escape(trackId)}"]`);
+      if (lane instanceof HTMLElement) {
+        lane.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    });
+  }, [phone]);
+
+  const handleAddPhoneTrack = useCallback(async (type: "video" | "audio" | "text") => {
+    const before = new Set(useProjectStore.getState().project.timeline.tracks.map((tr) => tr.id));
+    const position = type === "video" ? 0 : undefined;
+    const result = await addTrack(type, position, { mode: "standard" });
+    if (!result.success) {
+      toast.error(translateNow("Could not add track"), result.error?.message);
+      return;
+    }
+    const created = useProjectStore.getState().project.timeline.tracks.find((tr) => !before.has(tr.id));
+    if (created) {
+      handleSelectTrack(created.id);
+      toast.success(translateNow("Added {name}", { name: created.name }));
+    }
+  }, [addTrack, handleSelectTrack]);
+
+  // Bidirectional preview -> timeline sync on phone: reveal newly selected clips inside the timeline.
+  const lastScrolledClipIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!phone) return;
+    const clipId = selectedClipIds[0] ?? null;
+    if (!clipId || clipId === lastScrolledClipIdRef.current) {
+      lastScrolledClipIdRef.current = clipId;
+      return;
+    }
+    lastScrolledClipIdRef.current = clipId;
+    const scroller = tracksRef.current;
+    if (!scroller) return;
+    const laneItem = scroller.querySelector(`[data-clip-id="${CSS.escape(clipId)}"]`);
+    if (laneItem instanceof HTMLElement) {
+      laneItem.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  }, [phone, selectedClipIds]);
   // Keep each stored row height intact; its last two pixels form the authored
   // boundary between visual and audio sections in both synchronized columns.
   const audioDividerTrackIds = useMemo(() => new Set(tracks.filter((track, index) => track.type !== "audio" && tracks[index + 1]?.type === "audio").map(track => track.id)), [tracks]);
@@ -1528,14 +1574,51 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
       {/* ── Timeline toolbar (mock: 48px line-icon tools + emerald zoom slider) ── */}
       {phone && <Input ref={phoneAddInput} type="file" className="sr-only" tabIndex={-1} multiple accept="video/*,image/*,audio/*" aria-label={t("Add video, photo or audio")} onChange={(event) => { const files = Array.from(event.target.files ?? []); event.target.value = ""; if (files.length) void importFilesToTimeline(files); }} />}
       {phone ? <ShadcnPopover open={phoneOptionsOpen} onOpenChange={setPhoneOptionsOpen}>
-        <PopoverTrigger asChild><ShadcnButton type="button" variant="ghost" size="icon" className="mobile-timeline-add" aria-label={t("Add media or open timeline tools")}><Plus size={20} aria-hidden /></ShadcnButton></PopoverTrigger>
-        <PopoverContent side="bottom" align="end" className="mobile-timeline-options">
-          <ShadcnButton type="button" variant="secondary" className="mobile-timeline-import" onClick={() => { setPhoneOptionsOpen(false); if (phoneAddInput.current) phoneAddInput.current.accept = "video/*,image/*,audio/*"; phoneAddInput.current?.click(); }}><Plus size={16} aria-hidden />{t("Add video / photo")}</ShadcnButton>
-          {onOpenMedia && <ShadcnButton type="button" variant="ghost" className="mobile-timeline-import" onClick={() => { setPhoneOptionsOpen(false); useEditorWorkspaceStore.getState().setSection("media"); onOpenMedia(); }}>{t("Open library (stock, recordings)")}</ShadcnButton>}
-          <TimelineRangeActions duration={project.timeline.duration} frameRate={project.settings.frameRate} />
-          {timelineToolbar}
+        <PopoverTrigger asChild><ShadcnButton type="button" variant="ghost" size="icon" className="mobile-timeline-add" aria-label={t("Add media or track")}><Plus size={20} aria-hidden /></ShadcnButton></PopoverTrigger>
+        <PopoverContent side="top" align="start" className="mobile-timeline-options">
+          <MobileAddSheet
+            onClose={() => setPhoneOptionsOpen(false)}
+            onAddMedia={() => {
+              if (phoneAddInput.current) phoneAddInput.current.accept = "video/*,image/*";
+              phoneAddInput.current?.click();
+            }}
+            onAddAudio={() => {
+              if (phoneAddInput.current) phoneAddInput.current.accept = "audio/*";
+              phoneAddInput.current?.click();
+            }}
+            onAddOverlay={() => {
+              window.dispatchEvent(new Event("videdits:add-overlay"));
+            }}
+            onAddText={() => {
+              window.dispatchEvent(new Event("videdits:add-text"));
+            }}
+            onOpenLibrary={onOpenMedia ? () => {
+              useEditorWorkspaceStore.getState().setSection("media");
+              onOpenMedia();
+            } : undefined}
+            onAddTrack={handleAddPhoneTrack}
+            advancedContent={
+              <>
+                <TimelineRangeActions duration={project.timeline.duration} frameRate={project.settings.frameRate} />
+                {timelineToolbar}
+              </>
+            }
+          />
         </PopoverContent>
       </ShadcnPopover> : timelineToolbar}
+
+      {phone && (project.timeline.duration > 0 || tracks.length > 1) && (
+        <MobileTrackStrip
+          tracks={visualOrderTracks}
+          storedTracks={tracks}
+          selectedTrackId={primarySelectedTrackId}
+          onSelectTrack={handleSelectTrack}
+          onToggleMute={(trackId, muted) => void muteTrack(trackId, muted)}
+          onToggleHide={(trackId, hidden) => void hideTrack(trackId, hidden)}
+          onReorder={(trackId, pos) => void reorderTrack(trackId, pos)}
+          onDelete={(trackId) => void removeTrack(trackId)}
+        />
+      )}
 
       <div
         ref={containerRef}
@@ -1837,6 +1920,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
                   selectedKeyframeIds={selectedKeyframeIds}
                   onSelectTransition={handleSelectTransition}
                   selectedTransitionId={selectedTransitionId}
+                  isTrackSelected={track.id === primarySelectedTrackId}
                 />
                 {!phone && automationLaneTracks[track.id] ? (
                   <TrackAutomationRows track={track} pixelsPerSecond={pixelsPerSecond} width={Math.max(1, timelineDuration * pixelsPerSecond)} />

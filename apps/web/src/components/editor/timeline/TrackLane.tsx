@@ -98,6 +98,7 @@ interface TrackLaneProps {
   selectedKeyframeIds?: string[];
   onSelectTransition: (transitionId: string, trackId: string) => void;
   selectedTransitionId?: string | null;
+  isTrackSelected?: boolean;
 }
 
 export const TrackLane: React.FC<TrackLaneProps> = React.memo(function TrackLane({
@@ -132,6 +133,7 @@ export const TrackLane: React.FC<TrackLaneProps> = React.memo(function TrackLane
   selectedKeyframeIds = [],
   onSelectTransition,
   selectedTransitionId = null,
+  isTrackSelected = false,
 }) {
   const t = useT();
   const isExpanded = useTimelineStore((state) => state.expandedTracks.has(track.id));
@@ -464,7 +466,12 @@ export const TrackLane: React.FC<TrackLaneProps> = React.memo(function TrackLane
   const toolGesture = useTimelineToolGesture(laneRef, pixelsPerSecond, onSelectClip);
 
   return (
-    <div className="relative" data-phone-track={phone ? track.type : undefined} style={phone ? { height: trackHeight } : undefined}>
+    <div
+      className="relative"
+      data-phone-track={phone ? track.type : undefined}
+      data-phone-track-selected={phone && isTrackSelected ? "true" : undefined}
+      style={phone ? { height: trackHeight } : undefined}
+    >
       <div
         ref={laneRef}
         data-track-lane={track.id}
@@ -474,10 +481,19 @@ export const TrackLane: React.FC<TrackLaneProps> = React.memo(function TrackLane
         className={`border-b border-border/50 relative transition-colors ${
           isDragOver
             ? "bg-primary/10 border-primary/30"
-            : "bg-background-secondary/20"
+            : phone && isTrackSelected
+              ? "bg-primary/10"
+              : "bg-background-secondary/20"
         }`}
         onMouseDown={(e) => { gapDownXRef.current = e.target === e.currentTarget ? e.clientX : null; }}
-        onClick={handleLaneClick}
+        onClick={(e) => {
+          if (phone && e.target === e.currentTarget) {
+            useUIStore.getState().select({ type: "track", id: track.id });
+            e.stopPropagation();
+            return;
+          }
+          handleLaneClick(e);
+        }}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}

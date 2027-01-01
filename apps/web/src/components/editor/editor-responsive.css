@@ -7,8 +7,7 @@
 .editor-compact .editor-workspace { padding: 4px; gap: 4px; }
 .editor-compact .editor-panel,
 .editor-compact .editor-stage { border-radius: 8px; }
-.editor-compact button { min-height: 44px; }
-.editor-compact button { min-width: 44px; }
+.editor-compact button:not(.workspace-transform-resize):not(.workspace-transform-move):not(.workspace-transform-aspect):not(.workspace-transform-rotate) { min-height: 44px; min-width: 44px; }
 .editor-compact .workspace-chat-header { height: 48px; min-height: 48px; padding: 1px 8px 0; gap: 6px; }
 .editor-compact .workspace-chat-header .workspace-chat-actions { gap: 0; }
 .editor-compact .workspace-chat-header .workspace-chat-actions > button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
