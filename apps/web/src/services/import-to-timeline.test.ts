@@ -15,7 +15,10 @@ vi.mock("../stores/project-store", () => ({
 }));
 const toastError = vi.fn();
 vi.mock("../stores/notification-store", () => ({
-  toast: { error: (...args: unknown[]) => toastError(...args) },
+  toast: { error: (...args: unknown[]) => toastError(...args), success: vi.fn() },
+}));
+vi.mock("../stores/timeline-store", () => ({
+  useTimelineStore: { getState: () => ({ playheadPosition: 2 }) },
 }));
 vi.mock("@openreel/i18n/translate", () => ({
   translateNow: (text: string, vars?: Record<string, string>) =>

@@ -38,7 +38,7 @@ const sheetForTool: Partial<Record<MobileToolId, MobileSheetId>> = {
   templates: "templates", graphics: "stickers",
 };
 /** Root categories that swap the dock to a group level. */
-const groupTools: ReadonlySet<MobileToolId> = new Set(["audio", "text", "effects", "overlay", "background"]);
+const groupTools: ReadonlySet<MobileToolId> = new Set(["audio", "effects", "background"]);
 /** Remaining catalogue tools that still need the library/inspector panels. */
 const assetSections: Partial<Record<MobileToolId, AssetSection>> = {
   media: "media", generate: "ai", recipes: "recipes", settings: "settings",
@@ -153,7 +153,7 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
 
   const onTool = useCallback((id: MobileToolId) => {
     if (id === "add") { addInput.current?.click(); return; }
-    if (id === "add-overlay" || id === "overlay" && group === "overlay") { overlayInput.current?.click(); return; }
+    if (id === "add-overlay" || id === "overlay") { overlayInput.current?.click(); return; }
     if (id === "find") { setToolsOpen(true); return; }
     if (id === "edit") { selectClipAtPlayhead(); return; }
     // One-tap sheet categories set their group underneath, so closing the
@@ -176,7 +176,7 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
       return;
     }
     if (id === "captions") { openCaptions(); return; }
-    if (id === "trim") { toast.info(translateNow("Drag the white handles at the clip edges to trim")); return; }
+    if (id === "trim") { toast.info(translateNow("Drag the white ends of the clip to make it shorter")); return; }
     if (id === "reverse" && ids[0]) {
       const current = useProjectStore.getState().getClip(ids[0]);
       void editClipSpeed(project.id, ids[0], { reversed: !current?.reversed }, true);
@@ -208,8 +208,12 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
   // Header search button opens the all-tools sheet.
   useEffect(() => {
     const open = () => setToolsOpen(true);
+    const addText = () => { setSheetClipId(null); setSheet("text"); };
+    const inspector = () => onPanel("inspector");
     window.addEventListener("videdits:find-tool", open);
-    return () => window.removeEventListener("videdits:find-tool", open);
+    window.addEventListener("videdits:add-text", addText);
+    window.addEventListener("videdits:open-inspector", inspector);
+    return () => { window.removeEventListener("videdits:find-tool", open); window.removeEventListener("videdits:open-inspector", inspector); };
   }, []);
 
   const runEdit = async (operation: "split" | "delete" | "duplicate") => {
@@ -275,7 +279,7 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
       aria-label={t("Add overlay video or photo")}
       onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ""; if (files.length) void importOverlay(files); }} />
     <MobileToolDock tools={dockTools} level={level} selectionTitle={clipLevel ? selectionTitle : undefined}
-      onTool={onTool} onBack={onBack} unavailable={unavailable} />
+      onTool={onTool} onBack={onBack} unavailable={clipLevel ? unavailable : []} />
     {sheet && <MobileSheet sheet={sheet} clipId={sheetClipId ?? ids[0] ?? null} onClose={() => setSheet(null)} />}
     <MobileToolsSheet open={toolsOpen} onOpenChange={setToolsOpen} onTool={onTool} unavailable={unavailable} recent={recent} />
     <Dialog open={replacement !== null} onOpenChange={open => { if (!open && !busyRef.current) setReplacement(null); }}>

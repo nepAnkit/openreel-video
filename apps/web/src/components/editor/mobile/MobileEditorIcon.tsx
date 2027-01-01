@@ -41,6 +41,7 @@ const paths = {
   "check": "M4 12.5l5 5L20 6.5",
   "opacity": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18a9 9 0 0 1 0-18z",
   "transform": "M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3",
+  "keyframe": "M12 3l6 9-6 9-6-9zM12 8l2.5 4L12 16l-2.5-4z",
   "extract": "M9 18V6l10-2v11M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM4 3l3 3M7 3L4 6"
 } as const;
 

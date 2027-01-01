@@ -26,29 +26,30 @@ const tool = (id: MobileToolId, label: string, icon: MobileEditorIconName, extra
  * real group, sheet or action; nothing here is decorative.
  */
 export const MOBILE_MAIN_TOOLS: readonly MobileTool[] = [
-  tool("edit", "Edit", "edit", { keywords: "split trim clip" }),
-  tool("audio", "Audio", "audio", { keywords: "music sound voiceover" }),
-  tool("text", "Text", "text", { keywords: "title words" }),
-  tool("effects", "Effects", "effects", { keywords: "video effects" }),
-  tool("overlay", "Overlay", "image", { keywords: "picture in picture add photo video" }),
-  tool("captions", "Captions", "captions", { keywords: "subtitles auto captions" }),
-  tool("filters", "Filters", "filters", { keywords: "looks colour color" }),
-  tool("adjust", "Adjust", "adjust", { keywords: "brightness contrast colour color" }),
-  tool("stickers", "Stickers", "sticker", { keywords: "emoji graphics" }),
-  tool("ratio", "Aspect ratio", "ratio", { keywords: "canvas size 9:16 16:9 square" }),
-  tool("background", "Background", "background", { keywords: "canvas colour blur" }),
+  tool("ratio", "Canvas", "ratio", { keywords: "canvas size ratio 9:16 16:9" }),
+  tool("audio", "Audio", "audio", { keywords: "music sound song voice" }),
+  tool("stickers", "Sticker", "sticker", { keywords: "sticker emoji graphic" }),
+  tool("text", "Text", "text", { keywords: "title words captions" }),
+  tool("effects", "Effect", "effects", { keywords: "effects transitions animation" }),
+  tool("filters", "Filter", "filters", { keywords: "filters looks colour color adjust" }),
+  tool("overlay", "PIP", "image", { keywords: "pip overlay picture in picture" }),
+  tool("background", "Background", "background", { keywords: "background colour blur" }),
+  tool("captions", "Captions", "captions", { keywords: "auto captions subtitles" }),
   tool("add", "Add", "plus", { keywords: "import video photo gallery" }),
-  tool("find", "Find tool", "search", { keywords: "search all tools" }),
+  tool("find", "More", "tmpl", { keywords: "search all tools" }),
 ];
 
 /** Group levels shown in the dock after tapping a root category. */
 export const MOBILE_DOCK_GROUPS: Partial<Record<MobileToolId, readonly MobileTool[]>> = {
   audio: [
     tool("music", "Music", "audio", { keywords: "library soundtrack" }),
-    tool("sfx", "Sound FX", "sfx", { keywords: "sound effects library" }),
+    tool("sfx", "Effects", "sfx", { keywords: "sound effects library" }),
     tool("voiceover", "Record", "mic", { keywords: "voiceover microphone narration" }),
-    tool("tts", "Text to speech", "sparkle", { keywords: "tts voice" }),
-    tool("extract", "Extract audio", "extract", { keywords: "separate audio from clip" }),
+    tool("tts", "AI Speech", "sparkle", { keywords: "tts voice text to speech" }),
+    tool("edit", "Edit", "trim", { keywords: "edit audio clip" }),
+    tool("volume", "Volume", "volume"),
+    tool("speed", "Speed", "speed"),
+    tool("extract", "Extract", "extract", { keywords: "separate audio from clip" }),
   ],
   text: [
     tool("add-text", "Add text", "text"),
@@ -87,31 +88,24 @@ export const MOBILE_DOCK_GROUPS: Partial<Record<MobileToolId, readonly MobileToo
  * instead of vanishing.
  */
 export const MOBILE_CLIP_TOOLS: readonly MobileTool[] = [
+  tool("filters", "Filter", "filters"),
+  tool("overlay", "PIP", "image"),
+  tool("trim", "Precut", "trim", { keywords: "trim precut shorten ends" }),
   tool("split", "Split", "split"),
-  tool("volume", "Volume", "volume"),
-  tool("animate", "Animations", "animate"),
-  tool("effects", "Effects", "effects"),
   tool("delete", "Delete", "del", { danger: true }),
+  tool("volume", "Volume", "volume"),
+  tool("background", "Background", "background"),
   tool("speed", "Speed", "speed"),
+  tool("animate", "Animation", "animate"),
+  tool("text", "Text", "text"),
   tool("crop", "Crop", "crop"),
   tool("duplicate", "Duplicate", "dup"),
+  tool("reverse", "Reverse", "reverse"),
+  tool("freeze", "Freeze", "freeze"),
+  tool("fade", "Fade", "sfx"),
+  tool("extract", "Extract", "extract"),
   tool("replace", "Replace", "replace"),
-  tool("adjust", "Adjust", "adjust"),
-  tool("filters", "Filters", "filters"),
-  tool("cutout", "Remove BG", "person", { ai: true, keywords: "remove background cut out" }),
-  tool("opacity", "Opacity", "opacity"),
-  tool("transform", "Transform", "transform", { keywords: "position scale rotate" }),
-  tool("vertical", "Auto reframe", "vertical", { ai: true, keywords: "reframe portrait resize" }),
-  tool("extract", "Extract audio", "extract", { keywords: "separate audio" }),
-  tool("noise", "Reduce noise", "noise", { keywords: "denoise background audio" }),
-  tool("enhance", "Enhance voice", "mic", { ai: true, keywords: "speech dialogue" }),
-  tool("freeze", "Freeze", "freeze", { keywords: "hold frame" }),
-  tool("reverse", "Reverse", "reverse", { keywords: "direction backwards" }),
-  tool("transitions", "Transitions", "transition"),
-  tool("fade", "Fade", "sfx", { keywords: "audio fade in out" }),
-  tool("silence", "Remove pauses", "sparkle", { ai: true, keywords: "silence cut" }),
-  tool("style", "Style", "text", { keywords: "text style font" }),
-  tool("reset-transform", "Reset transform", "adjust", { keywords: "reset position scale rotation opacity" }),
+  tool("find", "More", "tmpl"),
 ];
 
 export const MOBILE_TOOL_GROUPS: readonly { title: string; items: readonly MobileTool[] }[] = [
@@ -141,7 +135,7 @@ export const MOBILE_TOOL_GROUPS: readonly { title: string; items: readonly Mobil
   ] },
   { title: "More tools", items: [
     tool("media", "Media", "tmpl", { keywords: "import video image photo stock record" }),
-    MOBILE_MAIN_TOOLS[1], MOBILE_MAIN_TOOLS[2], MOBILE_MAIN_TOOLS[5],
+    tool("audio", "Audio", "audio"), tool("text", "Text", "text"), tool("captions", "Captions", "captions"),
     tool("graphics", "Graphics", "sticker", { keywords: "shape svg sticker background shader" }),
     tool("generate", "AI Generate", "sparkle", { ai: true, keywords: "image video speech text to speech" }),
     tool("recipes", "Recipes", "tmpl", { keywords: "presets save clip effects" }),
@@ -155,5 +149,5 @@ export const MOBILE_TOOL_GROUPS: readonly { title: string; items: readonly Mobil
 ];
 
 export const MOBILE_QUICK_TOOLS = [
-  MOBILE_CLIP_TOOLS[0], MOBILE_MAIN_TOOLS[2], MOBILE_CLIP_TOOLS[5], MOBILE_TOOL_GROUPS[2].items[0],
+  MOBILE_CLIP_TOOLS[3], MOBILE_MAIN_TOOLS[3], MOBILE_CLIP_TOOLS[7], MOBILE_TOOL_GROUPS[2].items[0],
 ] as const;

@@ -1,4 +1,5 @@
 import { useProjectStore } from "../stores/project-store";
+import { useTimelineStore } from "../stores/timeline-store";
 import { toast } from "../stores/notification-store";
 import { translateNow } from "@openreel/i18n/translate";
 
@@ -42,9 +43,15 @@ export async function importFilesToTimeline(files: File[]): Promise<number> {
           : { width: 1920, height: 1080 };
       await state.updateSettings(format);
     }
+    // Audio belongs under the video at the playhead, not appended after
+    // the last clip where phone users never see it land.
+    const isAudio = (item as { type?: string }).type === "audio";
+    const startAt = isAudio
+      ? useTimelineStore.getState().playheadPosition
+      : useProjectStore.getState().project.timeline.duration;
     const placement = await useProjectStore
       .getState()
-      .placeMediaClip(item.id, undefined, useProjectStore.getState().project.timeline.duration);
+      .placeMediaClip(item.id, undefined, startAt);
     if (!placement.success) {
       // Imported to the library but not on the timeline: say so instead of
       // silently counting it as placed (phone users have no library step).
@@ -55,6 +62,7 @@ export async function importFilesToTimeline(files: File[]): Promise<number> {
       continue;
     }
     placed += 1;
+    if (isAudio) toast.success(translateNow("Audio added at the playhead"));
     } catch (error) {
       // One bad file (corrupt, unsupported codec, storage full) must not
       // abort the rest of a multi-pick or vanish as an unhandled rejection.
