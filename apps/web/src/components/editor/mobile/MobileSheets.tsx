@@ -6,6 +6,14 @@ import { useUIStore } from "../../../stores/ui-store";
 import { toast } from "../../../stores/notification-store";
 import { editClipSpeed } from "../../../services/clip-speed-edit";
 import { insertTimelineOverlay } from "../../../stores/project/insert-timeline-overlay";
+import {
+  PIP_PRESET_SPECS,
+  computePiPPresetTransform,
+  matchPiPPresetId,
+  type PiPPresetId,
+  type PiPPresetSpec,
+} from "../../../utils/pip-layout";
+import { detectPictureInPictureMode } from "../../../hooks/usePictureInPicture";
 import { BUILT_IN_STICKERS, registerBuiltInStickers } from "../inspector/builtin-stickers";
 import { MobileEditorIcon } from "./MobileEditorIcon";
 import { useT } from "@openreel/i18n/react";
@@ -24,7 +32,8 @@ export type MobileSheetId =
   | "volume" | "fade" | "speed" | "opacity" | "adjust" | "filters" | "effects"
   | "animate" | "crop" | "transform" | "ratio" | "background" | "text" | "style"
   | "stickers" | "music" | "sfx" | "voiceover" | "tts" | "transitions"
-  | "cutout" | "vertical" | "noise" | "enhance" | "silence" | "freeze" | "templates";
+  | "cutout" | "vertical" | "noise" | "enhance" | "silence" | "freeze" | "templates"
+  | "pip";
 
 const TITLES: Record<MobileSheetId, string> = {
   volume: "Volume", fade: "Fade", speed: "Speed", opacity: "Opacity", adjust: "Adjust",
@@ -34,9 +43,9 @@ const TITLES: Record<MobileSheetId, string> = {
   voiceover: "Record voiceover", tts: "Text to speech", transitions: "Transitions",
   cutout: "Remove BG", vertical: "Auto reframe", noise: "Reduce noise",
   enhance: "Enhance voice", silence: "Remove pauses", freeze: "Freeze frame",
-  templates: "Templates",
+  templates: "Templates", pip: "Picture-in-Picture",
 };
-const COMPACT: ReadonlySet<MobileSheetId> = new Set(["volume", "fade", "speed", "opacity", "ratio", "background"]);
+const COMPACT: ReadonlySet<MobileSheetId> = new Set(["volume", "fade", "speed", "opacity", "ratio"]);
 
 const EmphasisAnimationSection = lazy(() => import("../inspector/EmphasisAnimationSection").then(m => ({ default: m.EmphasisAnimationSection })));
 const BackgroundRemovalSection = lazy(() => import("../inspector/BackgroundRemovalSection").then(m => ({ default: m.BackgroundRemovalSection })));
@@ -352,8 +361,11 @@ function CropSheet({ clipId }: { clipId: string }) {
 function TransformSheet({ clipId }: { clipId: string }) {
   const t = useT();
   const clip = useClip(clipId);
+  const settings = useProjectStore(s => s.project.settings);
   if (!clip) return <p className="mobile-sheet-empty">{t("Select a clip first")}</p>;
   const transform = clip.transform;
+  const maxX = Math.max(100, Math.round((settings.width || 1920) / 2));
+  const maxY = Math.max(100, Math.round((settings.height || 1080) / 2));
   const set = (patch: Partial<typeof transform>) =>
     void useProjectStore.getState().updateClipTransform(clipId, patch);
   const scale = Math.abs(transform.scale.x);
@@ -363,10 +375,10 @@ function TransformSheet({ clipId }: { clipId: string }) {
       onChange={v => set({ scale: { x: Math.sign(transform.scale.x || 1) * v, y: Math.sign(transform.scale.y || 1) * v } })} />
     <SheetSlider label="Rotation" value={transform.rotation} min={-180} max={180} step={1}
       format={v => `${Math.round(v)}°`} onChange={v => set({ rotation: v })} />
-    <SheetSlider label="Move left / right" value={transform.position.x} min={-540} max={540} step={1}
-      format={v => `${Math.round(v)}`} onChange={v => set({ position: { ...transform.position, x: v } })} />
-    <SheetSlider label="Move up / down" value={transform.position.y} min={-960} max={960} step={1}
-      format={v => `${Math.round(v)}`} onChange={v => set({ position: { ...transform.position, y: v } })} />
+    <SheetSlider label="Move left / right" value={transform.position.x} min={-maxX} max={maxX} step={1}
+      format={v => `${Math.round(v)}px`} onChange={v => set({ position: { ...transform.position, x: v } })} />
+    <SheetSlider label="Move up / down" value={transform.position.y} min={-maxY} max={maxY} step={1}
+      format={v => `${Math.round(v)}px`} onChange={v => set({ position: { ...transform.position, y: v } })} />
     <div className="mobile-sheet-actions">
       <button type="button" onClick={() => set({ scale: { ...transform.scale, x: -transform.scale.x } })}>{t("Mirror")}</button>
       <button type="button" onClick={() => set({ position: { x: 0, y: 0 }, scale: { x: 1, y: 1 }, rotation: 0 })}>{t("Reset")}</button>
@@ -401,7 +413,18 @@ function RatioSheet() {
   </div>;
 }
 
-const BG_COLOURS = ["#000000", "#ffffff", "#111827", "#1e3a8a", "#7c2d12", "#14532d", "#581c87", "#831843", "#f5d547", "#2f7de1"];
+const BG_COLOURS: readonly { color: string; label: string }[] = [
+  { color: "#000000", label: "Black" },
+  { color: "#ffffff", label: "White" },
+  { color: "#111827", label: "Slate" },
+  { color: "#1e3a8a", label: "Navy" },
+  { color: "#7c2d12", label: "Rust" },
+  { color: "#14532d", label: "Forest" },
+  { color: "#581c87", label: "Plum" },
+  { color: "#831843", label: "Berry" },
+  { color: "#f5d547", label: "Gold" },
+  { color: "#2f7de1", label: "Blue" },
+];
 
 function BackgroundSheet() {
   const t = useT();
@@ -414,8 +437,8 @@ function BackgroundSheet() {
       <Tile label="None" swatch="linear-gradient(135deg,#26282d,#101114)" onClick={() => apply(undefined, undefined)}>
         <MobileEditorIcon name="close" size={20} />
       </Tile>
-      {BG_COLOURS.map(colour =>
-        <Tile key={colour} label={colour} swatch={colour} onClick={() => apply("color", colour)} />)}
+      {BG_COLOURS.map(item =>
+        <Tile key={item.color} label={item.label} swatch={item.color} onClick={() => apply("color", item.color)} />)}
     </Tiles>
     <p className="mobile-sheet-note">{t("Fills the empty canvas around your clip, for example when a vertical clip sits in a wide frame.")}</p>
   </div>;
@@ -469,9 +492,11 @@ function TextSheet({ clipId, editing }: { clipId: string | null; editing: boolea
         }}>{preset.sample}</span>
       </Tile>)}
     </Tiles>
-    <button type="button" className="mobile-sheet-primary" onClick={() => void submit()}>
-      {editing && selectedText ? t("Update text") : t("Add text at playhead")}
-    </button>
+    <div className="mobile-sheet-sticky-cta">
+      <button type="button" className="mobile-sheet-primary" onClick={() => void submit()}>
+        {editing && selectedText ? t("Update text") : t("Add text at playhead")}
+      </button>
+    </div>
   </div>;
 }
 
@@ -560,6 +585,158 @@ function TransitionsSheet({ clipId }: { clipId: string }) {
   </div>;
 }
 
+function PiPPresetMini({ spec }: { spec: PiPPresetSpec }) {
+  const w = Math.max(12, Math.round(spec.scaleX * 36));
+  const h = Math.max(12, Math.round(spec.scaleY * 26));
+  const left = 18 + spec.offsetX * 36 - w / 2;
+  const top = 13 + spec.offsetY * 26 - h / 2;
+  return (
+    <span className="mobile-pip-diagram" aria-hidden>
+      <span
+        className="mobile-pip-diagram-box"
+        style={{ width: `${w}px`, height: `${h}px`, left: `${left}px`, top: `${top}px` }}
+      />
+    </span>
+  );
+}
+
+function PiPSheet({ clipId, onAddOverlay }: { clipId: string | null; onAddOverlay?: () => void }) {
+  const t = useT();
+  const clip = useClip(clipId);
+  const project = useProjectStore(s => s.project);
+  const [pipMode] = useState(() => detectPictureInPictureMode());
+  const width = project.settings.width || 1920;
+  const height = project.settings.height || 1080;
+  const libraryVisuals = useMemo(
+    () => project.mediaLibrary.items.filter(item => item.type === "video" || item.type === "image"),
+    [project.mediaLibrary.items],
+  );
+  const activePreset = clip ? matchPiPPresetId(clip.transform, width, height) : null;
+
+  const applyPreset = (id: PiPPresetId) => {
+    if (!clip) return;
+    const computed = computePiPPresetTransform(id, width, height, clip.transform);
+    void useProjectStore.getState().updateClipTransform(clip.id, {
+      ...clip.transform,
+      position: computed.position,
+      scale: computed.scale,
+      anchor: computed.anchor,
+      ...(computed.borderRadius !== undefined ? { borderRadius: computed.borderRadius } : {}),
+    });
+  };
+
+  const addFromLibrary = async (mediaId: string) => {
+    const state = useProjectStore.getState();
+    const beforeTracks = new Set(state.project.timeline.tracks.map(track => track.id));
+    const trackResult = await state.addTrack("video", 0);
+    const afterTracks = useProjectStore.getState().project.timeline.tracks;
+    const newTrack = trackResult.success
+      ? afterTracks.find(track => !beforeTracks.has(track.id))
+      : afterTracks.find(track => track.type === "video");
+    const beforeClips = new Set(afterTracks.flatMap(track => track.clips.map(item => item.id)));
+    const placed = await useProjectStore.getState().placeMediaClip(
+      mediaId,
+      newTrack?.id,
+      useTimelineStore.getState().playheadPosition,
+    );
+    if (!placed.success) {
+      toast.error(translateNow("Overlay could not be placed"), placed.error?.message);
+      return;
+    }
+    const latest = useProjectStore.getState();
+    const placedClip = latest.project.timeline.tracks
+      .flatMap(track => track.clips)
+      .find(item => !beforeClips.has(item.id));
+    if (placedClip) {
+      const pipTransform = computePiPPresetTransform("bottom-right", width, height, placedClip.transform);
+      await latest.updateClipTransform(placedClip.id, pipTransform);
+      useUIStore.getState().select({ type: "clip", id: placedClip.id, trackId: placedClip.trackId });
+    }
+    toast.success(translateNow("Overlay added at the playhead"));
+  };
+
+  return <div className="mobile-sheet-stack">
+    <div className="mobile-pip-primary-actions">
+      {onAddOverlay && (
+        <button type="button" className="mobile-sheet-primary" onClick={onAddOverlay}>
+          <MobileEditorIcon name="plus" size={18} />
+          <span>{t("Add overlay video / photo")}</span>
+        </button>
+      )}
+      {pipMode !== "none" ? (
+        <button
+          type="button"
+          className="mobile-pip-float-btn"
+          onClick={() => window.dispatchEvent(new Event("videdits:toggle-pip"))}
+        >
+          <MobileEditorIcon name="pip" size={18} />
+          <span>{t("Pop out preview")}</span>
+        </button>
+      ) : (
+        <p className="mobile-sheet-note">{t("Floating preview PiP is not supported in this browser; overlay PiP editing works normally.")}</p>
+      )}
+    </div>
+
+    {!clip && libraryVisuals.length > 0 && (
+      <div className="mobile-pip-section">
+        <span className="mobile-pip-section-title">{t("Add from project media")}</span>
+        <div className="mobile-sheet-chips">
+          {libraryVisuals.slice(0, 12).map(item => (
+            <button key={item.id} type="button" onClick={() => void addFromLibrary(item.id)}>
+              {item.name}
+            </button>
+          ))}
+        </div>
+      </div>
+    )}
+
+    {clip ? <>
+      <div className="mobile-pip-section">
+        <span className="mobile-pip-section-title">{t("Position presets")}</span>
+        <Tiles>{PIP_PRESET_SPECS.map(spec => (
+          <Tile key={spec.id} label={spec.name} selected={activePreset === spec.id} onClick={() => applyPreset(spec.id)}>
+            <PiPPresetMini spec={spec} />
+          </Tile>
+        ))}</Tiles>
+      </div>
+      <SheetSlider
+        label="Size"
+        value={Math.abs(clip.transform.scale.x)}
+        min={0.1}
+        max={1.5}
+        step={0.01}
+        format={v => `${Math.round(v * 100)}%`}
+        onChange={v => void useProjectStore.getState().updateClipTransform(clip.id, {
+          scale: { x: Math.sign(clip.transform.scale.x || 1) * v, y: Math.sign(clip.transform.scale.y || 1) * v },
+        })}
+      />
+      <SheetSlider
+        label="Opacity"
+        value={clip.transform.opacity}
+        min={0}
+        max={1}
+        step={0.01}
+        format={v => `${Math.round(v * 100)}%`}
+        onChange={v => void useProjectStore.getState().updateClipTransform(clip.id, { opacity: v })}
+      />
+      <SheetSlider
+        label="Rounded corners"
+        value={clip.transform.borderRadius ?? 0}
+        min={0}
+        max={60}
+        step={1}
+        format={v => `${Math.round(v)}px`}
+        onChange={v => void useProjectStore.getState().updateClipTransform(clip.id, { borderRadius: v })}
+      />
+      <div className="mobile-sheet-actions">
+        <button type="button" onClick={() => applyPreset("fullscreen")}>{t("Reset to full screen")}</button>
+      </div>
+    </> : (
+      <p className="mobile-sheet-note">{t("Add an overlay above or select a video/image clip on the timeline to position it as Picture-in-Picture.")}</p>
+    )}
+  </div>;
+}
+
 function Hosted({ children }: { children: ReactNode }) {
   const t = useT();
   return <div className="mobile-sheet-hosted">
@@ -567,12 +744,12 @@ function Hosted({ children }: { children: ReactNode }) {
   </div>;
 }
 
-export function MobileSheet({ sheet, clipId, onClose }: {
-  sheet: MobileSheetId; clipId: string | null; onClose: () => void;
+export function MobileSheet({ sheet, clipId, onClose, onAddOverlay }: {
+  sheet: MobileSheetId; clipId: string | null; onClose: () => void; onAddOverlay?: () => void;
 }) {
   const t = useT();
   const clip = useClip(clipId);
-  const needsClip = !["ratio", "background", "text", "stickers", "music", "sfx", "voiceover", "tts", "templates"].includes(sheet);
+  const needsClip = !["ratio", "background", "text", "stickers", "music", "sfx", "voiceover", "tts", "templates", "pip"].includes(sheet);
   let body: ReactNode;
   if (needsClip && !clipId) {
     body = <p className="mobile-sheet-empty">{t("Select a clip on the timeline first")}</p>;
@@ -592,6 +769,7 @@ export function MobileSheet({ sheet, clipId, onClose }: {
     case "style": body = <TextSheet clipId={clipId} editing />; break;
     case "stickers": body = <StickersSheet />; break;
     case "transitions": body = <TransitionsSheet clipId={clipId!} />; break;
+    case "pip": body = <PiPSheet clipId={clipId} onAddOverlay={onAddOverlay} />; break;
     case "animate": body = <Hosted><EmphasisAnimationSection clipId={clipId!} /></Hosted>; break;
     case "cutout": body = <Hosted><BackgroundRemovalSection clipId={clipId!} /></Hosted>; break;
     case "vertical": body = <Hosted><AutoReframeSection clipId={clipId!} /></Hosted>; break;

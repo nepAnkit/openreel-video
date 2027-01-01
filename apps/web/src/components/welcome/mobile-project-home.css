@@ -25,8 +25,7 @@
 .mobile-project-drafts { display: flex; flex-direction: column; gap: 10px; }
 .mobile-project-section-title { display: flex; align-items: baseline; justify-content: space-between; }
 .mobile-project-section-title h2 { margin: 0; font-size: 17px; font-weight: 600; }
-.mobile-project-home .mobile-project-section-title button { position: relative; height: 18px; min-height: 0; padding: 0; background: transparent; color: #2f7de1; font-size: 14px; font-weight: 400; }
-.mobile-project-section-title button::after { content: ''; position: absolute; inset: -13px -8px; }
+.mobile-project-home .mobile-project-section-title button { position: relative; height: 44px; min-height: 44px; padding: 0 4px; background: transparent; color: #2f7de1; font-size: 14px; font-weight: 500; }
 .mobile-project-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .mobile-project-home .mobile-project-draft { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; width: 100%; min-width: 0; height: auto; padding: 0; gap: 6px; background: transparent; color: inherit; text-align: left; white-space: normal; }
 .mobile-project-thumbnail { position: relative; width: 100%; aspect-ratio: 16/10; border: 1px solid var(--mobile-border); border-radius: 10px; overflow: hidden; background: var(--mobile-panel); display: flex; align-items: center; justify-content: center; }

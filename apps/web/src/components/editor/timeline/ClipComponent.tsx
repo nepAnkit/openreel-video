@@ -26,6 +26,8 @@ import {
   getClipWaveformBarAmplitudes,
 } from "./utils";
 import { ClipContextMenu } from "./ClipContextMenu";
+import { usePhoneEditor } from "../../../hooks/usePhoneEditor";
+import { usePhoneLongPress } from "../mobile/usePhoneLongPress";
 import { toast } from "../../../stores/notification-store";
 import { getTransitionBridge } from "../../../bridges/transition-bridge";
 import {
@@ -1028,9 +1030,14 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
   const trackBadge = info.trackBadge;
   const hasConfiguredVideoEffects = clip.effects.length > 0 || !!(clip.colorGrading && Object.keys(clip.colorGrading).length);
 
-  return (
-    <ContextMenu onOpenChange={setContextMenuOpen}>
-      <ContextMenuTrigger asChild>
+  const phone = usePhoneEditor();
+  const longPress = usePhoneLongPress(phone, {
+    kind: "media",
+    clipId: clip.id,
+    trackId: track.id,
+  });
+
+  const clipElement = (
         <div
           ref={clipRef}
           role="button"
@@ -1049,7 +1056,11 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
           data-track-badge={trackBadge}
           data-track-role={track.role}
           data-locked={track.locked}
-          onPointerDown={touchGesture.bodyPointerDown}
+          onPointerDown={(event) => { longPress.onPointerDown(event); touchGesture.bodyPointerDown(event); }}
+          onPointerMove={longPress.onPointerMove}
+          onPointerUp={longPress.onPointerUp}
+          onPointerCancel={longPress.onPointerCancel}
+          onContextMenu={longPress.onContextMenu}
           onMouseDown={handleMouseDown}
           onKeyDown={(event) => {
             if (track.locked || (event.key !== "Enter" && event.key !== " ")) return;
@@ -1340,6 +1351,14 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
       )}
 
         </div>
+  );
+
+  if (phone) return clipElement;
+
+  return (
+    <ContextMenu onOpenChange={setContextMenuOpen}>
+      <ContextMenuTrigger asChild>
+        {clipElement}
       </ContextMenuTrigger>
       {contextMenuOpen && <ClipContextMenu clip={clip} track={liveTrackFor(track)} />}
     </ContextMenu>

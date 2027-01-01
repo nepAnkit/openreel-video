@@ -59,6 +59,7 @@ const ChatPanel = React.lazy(() =>
 );
 const MobileAddMedia = React.lazy(() => import("./mobile/MobileAddMedia").then(module => ({ default: module.MobileAddMedia })));
 const MobileEditorTools = React.lazy(() => import("./mobile/MobileEditorTools").then(module => ({ default: module.MobileEditorTools })));
+const MobileClipActionSheet = React.lazy(() => import("./mobile/MobileClipActionSheet").then(module => ({ default: module.MobileClipActionSheet })));
 
 const NO_SELECTED_ITEMS: never[] = [];
 
@@ -707,7 +708,8 @@ export const EditorInterface: React.FC = () => {
 
         {phone && (
           <div style={{ gridArea: "tools" }} className="min-w-0">
-            <React.Suspense fallback={<div style={{ height: 70 }} role="status" aria-label={t("Loading mobile tools")}/>}><MobileEditorTools onPanel={openCompactPanel}/></React.Suspense>
+            <React.Suspense fallback={<div style={{ height: 68 }} role="status" aria-label={t("Loading mobile tools")}/>}><MobileEditorTools onPanel={openCompactPanel}/></React.Suspense>
+            <React.Suspense fallback={null}><MobileClipActionSheet onEdit={() => openCompactPanel("timeline")} /></React.Suspense>
           </div>
         )}
 

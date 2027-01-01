@@ -52,7 +52,7 @@ export const DroppedFrameIndicator: React.FC<{ source?: DroppedFrameSource | nul
   const view = indicatorView(count, enabled);
 
   return (
-    <div className="absolute right-2 top-2 z-10" data-testid="dropped-frame-indicator" data-tone={view.tone}>
+    <div className="absolute right-11 top-2 z-10" data-testid="dropped-frame-indicator" data-tone={view.tone}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button

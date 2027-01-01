@@ -1521,6 +1521,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
     <div
       data-tour="timeline"
       data-phone-timeline={phone || undefined}
+      data-phone-empty={(phone && project.timeline.duration === 0) || undefined}
       className="h-full bg-tl-bg flex flex-col min-h-0 relative overflow-hidden"
     >
       {!phone && <SequenceTabs />}
@@ -1788,7 +1789,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
               }
             }}
           >
-            {project.timeline.duration === 0 && <div className="workspace-timeline-empty" aria-hidden="true"><MediaLibraryIcon name="stock-start" />{phone ? <><strong>{t("Add your first video or photo")}</strong><span>{t("Tap the + button to pick from your gallery")}</span></> : <><strong>{t("Drag clips here to start your sequence")}</strong><span>{t("Or use + on anything in the media bin · Press")} {keyboardShortcuts.formatShortcut("playback.markLoopStart") || keyboardShortcuts.formatShortcut("file.import")} {t("to import")}</span></>}</div>}
+            {project.timeline.duration === 0 && <div className="workspace-timeline-empty" aria-hidden="true"><MediaLibraryIcon name="stock-start" />{phone ? <><strong>{t("Add your first video or photo")}</strong><span>{t("Tap Add video / photo above to pick from your gallery")}</span></> : <><strong>{t("Drag clips here to start your sequence")}</strong><span>{t("Or use + on anything in the media bin · Press")} {keyboardShortcuts.formatShortcut("playback.markLoopStart") || keyboardShortcuts.formatShortcut("file.import")} {t("to import")}</span></>}</div>}
             <div
               style={{ width: `${timelineDuration * pixelsPerSecond + timelineInset * 2}px`, paddingLeft: timelineInset, paddingRight: timelineInset }}
               className="workspace-timeline-lanes min-w-full min-h-full relative"
@@ -1906,15 +1907,19 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
         </div>
 
         {!phone && <RemotePlayheads pixelsPerSecond={pixelsPerSecond} scrollX={scrollX} headerOffset={headerWidth} />}
-        <Playhead
-          pixelsPerSecond={pixelsPerSecond}
-          scrollX={scrollX}
-          headerOffset={headerWidth}
-          phone={phone}
-          phoneHeight={Math.max(166, totalTracksHeight + 6)}
-        />
+        {!(phone && project.timeline.duration === 0) && (
+          <Playhead
+            pixelsPerSecond={pixelsPerSecond}
+            scrollX={scrollX}
+            headerOffset={headerWidth}
+            phone={phone}
+            phoneHeight={Math.max(120, totalTracksHeight + 6)}
+          />
+        )}
       </div>
-      {phone && project.timeline.duration > 0 && selectedClipIds.length === 0 && <div className="mobile-timeline-hint" style={{ top: Math.max(200, totalTracksHeight + 40) }}>{t("Tap a clip to edit it · Pinch to zoom")}</div>}
+      {phone && project.timeline.duration > 0 && selectedClipIds.length === 0 && (
+        <div className="mobile-timeline-hint">{t("Tap a clip to edit it · Pinch to zoom")}</div>
+      )}
       {!compact && <StereoOutputMeters />}
     </div>
   );

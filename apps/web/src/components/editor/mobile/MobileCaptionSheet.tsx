@@ -27,11 +27,21 @@ export function MobileCaptionSheet({ open, onOpenChange, controls: c, manualEdit
 }) {
   const t = useT();
   const contentRef = useRef<HTMLDivElement>(null);
-  const [sheetTop, setSheetTop] = useState(() => 58 + Math.round(window.innerWidth * 9 / 16));
+  const computeSheetTop = () => {
+    const vh = window.visualViewport?.height ?? window.innerHeight;
+    const isLandscape = window.innerWidth > vh;
+    if (isLandscape) return 48;
+    return Math.min(58 + Math.round(window.innerWidth * 9 / 16), Math.max(58, Math.round(vh * 0.42)));
+  };
+  const [sheetTop, setSheetTop] = useState(computeSheetTop);
   useEffect(() => {
-    const resize = () => setSheetTop(58 + Math.round(window.innerWidth * 9 / 16));
+    const resize = () => setSheetTop(computeSheetTop());
     window.addEventListener("resize", resize);
-    return () => window.removeEventListener("resize", resize);
+    window.visualViewport?.addEventListener("resize", resize);
+    return () => {
+      window.removeEventListener("resize", resize);
+      window.visualViewport?.removeEventListener("resize", resize);
+    };
   }, []);
   const [mode, setMode] = useState("auto");
   const [manualDraft, setManualDraft] = useState("");

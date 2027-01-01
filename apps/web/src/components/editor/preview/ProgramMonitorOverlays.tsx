@@ -18,6 +18,7 @@ import { getPreviewCanvas } from "../scopes/preview-canvas-registry";
 import { applyFalseColor, FALSE_COLOR_BANDS } from "@openreel/core/video/scopes-extra";
 import { refreshProgramFrame } from "./program-frame-control";
 import { DroppedFrameIndicator } from "./DroppedFrameIndicator";
+import { usePhoneEditor } from "../../../hooks/usePhoneEditor";
 import { WhiteBalanceEyedropperLayer } from "./WhiteBalanceEyedropperLayer";
 import { useT } from "@openreel/i18n/react";
 
@@ -392,25 +393,27 @@ const FalseColorOverlay: React.FC = () => {
   );
 };
 
-const FalseColorToggle: React.FC = () => {
+const FalseColorToggle: React.FC<{ phone: boolean }> = ({ phone }) => {
   const t = useT();
   const on = useColorMonitorStore((state) => state.falseColor);
   const set = useColorMonitorStore((state) => state.setFalseColor);
   return (
     <>
       {on ? <FalseColorOverlay /> : null}
-      <button
-        type="button"
-        aria-label={t("Toggle false colour")}
-        aria-pressed={on}
-        title={t("False colour (IRE bands)")}
-        onClick={() => set(!on)}
-        className={`absolute right-2 top-2 z-[12] rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${
-          on ? "bg-accent text-white" : "bg-black/55 text-white/70 hover:text-white"
-        }`}
-      >
-        FC
-      </button>
+      {!phone && (
+        <button
+          type="button"
+          aria-label={t("Toggle false colour")}
+          aria-pressed={on}
+          title={t("False colour (IRE bands)")}
+          onClick={() => set(!on)}
+          className={`absolute right-2 top-2 z-[12] rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${
+            on ? "bg-accent text-white" : "bg-black/55 text-white/70 hover:text-white"
+          }`}
+        >
+          FC
+        </button>
+      )}
     </>
   );
 };
@@ -469,16 +472,17 @@ const EyedropperLayer: React.FC = () => {
 };
 
 export const ProgramMonitorOverlays: React.FC = () => {
+  const phone = usePhoneEditor();
   useSecondaryViewSync();
   useKeyPickerSync();
   return (
     <>
       <KeyPickerLayer />
       <ComparisonOverlayGate />
-      <FalseColorToggle />
+      <FalseColorToggle phone={phone} />
       <EyedropperLayer />
       <WhiteBalanceEyedropperLayer />
-      <DroppedFrameIndicator />
+      {!phone && <DroppedFrameIndicator />}
     </>
   );
 };
