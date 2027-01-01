@@ -130,3 +130,7 @@
 .editor-phone [data-phone-track="text"] [data-timeline-clip] { background: #5a3fa0 !important; border-color: #7a5cc4; }
 .mobile-timeline-playhead { width: 2px; }
 .mobile-timeline-playhead > span { width: 10px; height: 10px; left: -4px; top: -4px; }
+
+/* Empty hint lanes stay compact so audio and text rows fit on screen. */
+.editor-phone [data-phone-track="audio"]:not(:has([data-timeline-clip])),
+.editor-phone [data-phone-track="text"]:not(:has([data-timeline-clip])) { height: 36px !important; }

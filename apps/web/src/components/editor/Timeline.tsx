@@ -812,13 +812,30 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
     await editTimelineSelection(explicitClipIds, trimStart ? "trim-start" : "trim-end", useTimelineStore.getState().playheadPosition);
   }, [explicitClipIds]);
 
-  const handleBackgroundClick = useCallback(() => {
+  const handleBackgroundClick = useCallback((event: React.MouseEvent) => {
     if (suppressNextBackgroundClickRef.current) {
       suppressNextBackgroundClickRef.current = false;
       return;
     }
+    // Phone: the "+ Add audio" / "+ Add text" hints on empty lanes are
+    // real tap targets, not decoration.
+    if (phone) {
+      const lane = (event.target as HTMLElement).closest<HTMLElement>("[data-phone-track]");
+      const kind = lane?.dataset.phoneTrack;
+      if (lane && !lane.querySelector("[data-timeline-clip]")) {
+        if (kind === "audio") {
+          if (phoneAddInput.current) phoneAddInput.current.accept = "audio/*";
+          phoneAddInput.current?.click();
+          return;
+        }
+        if (kind === "text") {
+          window.dispatchEvent(new Event("videdits:add-text"));
+          return;
+        }
+      }
+    }
     clearSelection();
-  }, [clearSelection]);
+  }, [clearSelection, phone]);
 
   const handleBoxSelectionStart = useCallback(
     (e: React.MouseEvent) => {
@@ -1508,11 +1525,11 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
     >
       {!phone && <SequenceTabs />}
       {/* ── Timeline toolbar (mock: 48px line-icon tools + emerald zoom slider) ── */}
+      {phone && <Input ref={phoneAddInput} type="file" className="sr-only" tabIndex={-1} multiple accept="video/*,image/*,audio/*" aria-label={t("Add video, photo or audio")} onChange={(event) => { const files = Array.from(event.target.files ?? []); event.target.value = ""; if (files.length) void importFilesToTimeline(files); }} />}
       {phone ? <ShadcnPopover open={phoneOptionsOpen} onOpenChange={setPhoneOptionsOpen}>
         <PopoverTrigger asChild><ShadcnButton type="button" variant="ghost" size="icon" className="mobile-timeline-add" aria-label={t("Add media or open timeline tools")}><Plus size={20} aria-hidden /></ShadcnButton></PopoverTrigger>
         <PopoverContent side="bottom" align="end" className="mobile-timeline-options">
-          <Input ref={phoneAddInput} type="file" className="sr-only" tabIndex={-1} multiple accept="video/*,image/*,audio/*" aria-label={t("Add video, photo or audio")} onChange={(event) => { const files = Array.from(event.target.files ?? []); event.target.value = ""; if (files.length) void importFilesToTimeline(files); }} />
-          <ShadcnButton type="button" variant="secondary" className="mobile-timeline-import" onClick={() => { setPhoneOptionsOpen(false); phoneAddInput.current?.click(); }}><Plus size={16} aria-hidden />{t("Add video / photo")}</ShadcnButton>
+          <ShadcnButton type="button" variant="secondary" className="mobile-timeline-import" onClick={() => { setPhoneOptionsOpen(false); if (phoneAddInput.current) phoneAddInput.current.accept = "video/*,image/*,audio/*"; phoneAddInput.current?.click(); }}><Plus size={16} aria-hidden />{t("Add video / photo")}</ShadcnButton>
           {onOpenMedia && <ShadcnButton type="button" variant="ghost" className="mobile-timeline-import" onClick={() => { setPhoneOptionsOpen(false); useEditorWorkspaceStore.getState().setSection("media"); onOpenMedia(); }}>{t("Open library (stock, recordings)")}</ShadcnButton>}
           <TimelineRangeActions duration={project.timeline.duration} frameRate={project.settings.frameRate} />
           {timelineToolbar}
