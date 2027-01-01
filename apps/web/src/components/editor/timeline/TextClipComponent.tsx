@@ -11,6 +11,8 @@ import { calculateSnap } from "./utils";
 import { useProjectStore } from "../../../stores/project-store";
 import { useTimelineStore } from "../../../stores/timeline-store";
 import { useUIStore } from "../../../stores/ui-store";
+import { usePhoneEditor } from "../../../hooks/usePhoneEditor";
+import { usePhoneLongPress } from "../mobile/usePhoneLongPress";
 import { useT } from "@openreel/i18n/react";
 
 interface TextClipComponentProps {
@@ -244,13 +246,18 @@ const TextClipComponentImpl: React.FC<TextClipComponentProps> = ({
     };
   }, [isTrimming, textClip.id, pixelsPerSecond, onTrim, endTimingGesture, touchGesture.pointerId]);
 
+  const phone = usePhoneEditor();
+  const longPress = usePhoneLongPress(phone, {
+    kind: "graphic",
+    clipId: textClip.id,
+    trackId: textClip.trackId,
+    clipType: "text",
+  });
   const isInteracting = isDragging || isTrimming;
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
   useTimelineClipPin(textClip.id, Boolean(isInteracting) || contextMenuOpen);
 
-  return (
-    <ContextMenu onOpenChange={setContextMenuOpen}>
-      <ContextMenuTrigger asChild>
+  const clipElement = (
         <div
           ref={clipRef}
           role="button"
@@ -263,7 +270,11 @@ const TextClipComponentImpl: React.FC<TextClipComponentProps> = ({
           data-timeline-item-id={textClip.id}
           data-clip-kind="text"
           data-timeline-interacting={Boolean(isInteracting)}
-          onPointerDown={touchGesture.bodyPointerDown}
+          onPointerDown={(event) => { longPress.onPointerDown(event); touchGesture.bodyPointerDown(event); }}
+          onPointerMove={longPress.onPointerMove}
+          onPointerUp={longPress.onPointerUp}
+          onPointerCancel={longPress.onPointerCancel}
+          onContextMenu={longPress.onContextMenu}
           onMouseDown={handleMouseDown}
           onKeyDown={(event) => {
             if (event.key !== "Enter" && event.key !== " ") return;
@@ -317,6 +328,14 @@ const TextClipComponentImpl: React.FC<TextClipComponentProps> = ({
             </span>
           </div>
         </div>
+  );
+
+  if (phone) return clipElement;
+
+  return (
+    <ContextMenu onOpenChange={setContextMenuOpen}>
+      <ContextMenuTrigger asChild>
+        {clipElement}
       </ContextMenuTrigger>
       {contextMenuOpen && <GraphicsClipContextMenu clip={textClip} clipType="text" />}
     </ContextMenu>

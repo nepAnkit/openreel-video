@@ -5,6 +5,7 @@ import { clipNeedsFrameProcessing, preparePreviewFrame, renderOverlayLayerWithEf
 import { inputTransformForClip } from "./preview/clip-input-transform";
 import { masksForStabilizedFrame } from "./preview/stabilized-masks";
 import { usePhoneEditor } from "../../hooks/usePhoneEditor";
+import { usePictureInPicture } from "../../hooks/usePictureInPicture";
 import { MobilePreviewTransport } from "./mobile/MobilePreviewTransport";
 import { Button as ShadcnButton, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuSeparator, DropdownMenuLabel, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from "@openreel/ui";
 import { EmptyProjectStart } from "./EmptyProjectStart";
@@ -8249,22 +8250,33 @@ export const Preview: React.FC = () => {
   }, [seekTo, actualEndTime, project.timeline.duration]);
 
   const handleFullscreen = useCallback(() => {
-    const container = containerRef.current;
+    const container = containerRef.current as (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void }) | null;
     if (!container) return;
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    const activeEl = document.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
 
-    if (!document.fullscreenElement) {
+    if (!activeEl) {
       setZoomLevel(1);
-      container
-        .requestFullscreen()
+      const req = container.requestFullscreen?.bind(container) ?? container.webkitRequestFullscreen?.bind(container);
+      if (!req) {
+        // iOS Safari does not support container element fullscreen; toggle in-app maximized preview instead.
+        setIsMaximized((prev) => !prev);
+        return;
+      }
+      Promise.resolve(req())
         .then(() => {
           setIsFullscreen(true);
         })
-        .catch((err) => {
-          console.error("Error entering fullscreen:", err);
+        .catch(() => {
+          setIsMaximized((prev) => !prev);
         });
     } else {
-      document
-        .exitFullscreen()
+      const exitFn = document.exitFullscreen?.bind(document) ?? doc.webkitExitFullscreen?.bind(doc);
+      if (!exitFn) return;
+      Promise.resolve(exitFn())
         .then(() => {
           setIsFullscreen(false);
         })
@@ -8274,19 +8286,34 @@ export const Preview: React.FC = () => {
     }
   }, []);
 
+  const pip = usePictureInPicture(canvasRef, {
+    fps: settings.frameRate || 30,
+    onFallback: handleFullscreen,
+  });
+
+  useEffect(() => {
+    const onTogglePip = () => { void pip.toggle(); };
+    window.addEventListener("videdits:toggle-pip", onTogglePip);
+    return () => window.removeEventListener("videdits:toggle-pip", onTogglePip);
+  }, [pip]);
+
   const handleMaximize = useCallback(() => {
     setZoomLevel(1);
     setIsMaximized((prev) => !prev);
   }, []);
 
   useEffect(() => {
+    const doc = document as Document & { webkitFullscreenElement?: Element | null };
     const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
+      setIsFullscreen(!!(document.fullscreenElement ?? doc.webkitFullscreenElement));
     };
 
     document.addEventListener("fullscreenchange", handleFullscreenChange);
-    return () =>
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+    return () => {
       document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
+    };
   }, []);
 
   const previewLoopRange = resolvePlaybackLoop(
@@ -8842,7 +8869,7 @@ export const Preview: React.FC = () => {
         {exportState.isExporting && <ExportProgressOverlay progress={exportState.progress} phase={exportState.phase} width={videoAreaSize.width} height={videoAreaSize.height} />}
       </div>
 
-      {phone ? <MobilePreviewTransport position={playheadPosition} duration={actualEndTime} playing={isPlaying} lockedReason={playbackLockedReason ?? null} onTogglePlayback={() => { togglePlayback(); }} onFullscreen={handleFullscreen} scrubber={<PreviewScrubber position={playheadPosition} duration={actualEndTime} frameRate={settings.frameRate} disabled={Boolean(playbackLockedReason) || exportState.isExporting} onSeek={seekTo} />}>{transportControls}{previewHeader}</MobilePreviewTransport> : transportControls}
+      {phone ? <MobilePreviewTransport position={playheadPosition} duration={actualEndTime} playing={isPlaying} lockedReason={playbackLockedReason ?? null} onTogglePlayback={() => { togglePlayback(); }} onFullscreen={handleFullscreen} pipSupported={pip.isSupported} pipActive={pip.isActive} pipPending={pip.isPending} onTogglePip={() => { void pip.toggle(); }} scrubber={<PreviewScrubber position={playheadPosition} duration={actualEndTime} frameRate={settings.frameRate} disabled={Boolean(playbackLockedReason) || exportState.isExporting} onSeek={seekTo} />}>{transportControls}{previewHeader}</MobilePreviewTransport> : transportControls}
     </div>
   );
 };

@@ -12,6 +12,8 @@ import { calculateSnap } from "./utils";
 import { useProjectStore } from "../../../stores/project-store";
 import { useTimelineStore } from "../../../stores/timeline-store";
 import { useUIStore } from "../../../stores/ui-store";
+import { usePhoneEditor } from "../../../hooks/usePhoneEditor";
+import { usePhoneLongPress } from "../mobile/usePhoneLongPress";
 import { useT } from "@openreel/i18n/react";
 
 type GraphicClipUnion = ShapeClip | SVGClip | StickerClip;
@@ -261,12 +263,17 @@ const ShapeClipComponentImpl: React.FC<ShapeClipComponentProps> = ({
 
   const isInteracting = isDragging || isTrimming;
   const clipType = isShape ? "shape" : isSticker ? (shapeClip.type === "emoji" ? "emoji" : "sticker") : "svg";
+  const phone = usePhoneEditor();
+  const longPress = usePhoneLongPress(phone, {
+    kind: "graphic",
+    clipId: shapeClip.id,
+    trackId: shapeClip.trackId,
+    clipType,
+  });
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
   useTimelineClipPin(shapeClip.id, Boolean(isInteracting) || contextMenuOpen);
 
-  return (
-    <ContextMenu onOpenChange={setContextMenuOpen}>
-      <ContextMenuTrigger asChild>
+  const clipElement = (
         <div
           ref={clipRef}
           role="button"
@@ -279,7 +286,11 @@ const ShapeClipComponentImpl: React.FC<ShapeClipComponentProps> = ({
           data-timeline-item-id={shapeClip.id}
           data-clip-kind="graphic"
           data-timeline-interacting={Boolean(isInteracting)}
-          onPointerDown={touchGesture.bodyPointerDown}
+          onPointerDown={(event) => { longPress.onPointerDown(event); touchGesture.bodyPointerDown(event); }}
+          onPointerMove={longPress.onPointerMove}
+          onPointerUp={longPress.onPointerUp}
+          onPointerCancel={longPress.onPointerCancel}
+          onContextMenu={longPress.onContextMenu}
           onMouseDown={handleMouseDown}
           onKeyDown={(event) => {
             if (event.key !== "Enter" && event.key !== " ") return;
@@ -338,6 +349,14 @@ const ShapeClipComponentImpl: React.FC<ShapeClipComponentProps> = ({
             </span>
           </div>
         </div>
+  );
+
+  if (phone) return clipElement;
+
+  return (
+    <ContextMenu onOpenChange={setContextMenuOpen}>
+      <ContextMenuTrigger asChild>
+        {clipElement}
       </ContextMenuTrigger>
       {contextMenuOpen && <GraphicsClipContextMenu clip={shapeClip} clipType={clipType} />}
     </ContextMenu>

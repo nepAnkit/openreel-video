@@ -13,6 +13,13 @@ import {
   RotateCcw,
 } from "@/icons/lucide-compat";
 import { useProjectStore } from "../../../stores/project-store";
+import {
+  PIP_PRESET_SPECS,
+  computePiPPresetTransform,
+  matchPiPPresetId,
+  type PiPPresetId,
+  type PiPPresetSpec,
+} from "../../../utils/pip-layout";
 import type { Transform } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
 
@@ -20,114 +27,8 @@ interface PiPSectionProps {
   clipId: string;
 }
 
-interface PiPPreset {
-  id: string;
-  name: string;
-  icon: "corner" | "split" | "center" | "custom";
-  transform: Partial<Transform>;
-}
-
-const PIP_PRESETS: PiPPreset[] = [
-  {
-    id: "top-left",
-    name: "Top Left",
-    icon: "corner",
-    transform: {
-      position: { x: -0.35, y: -0.35 },
-      scale: { x: 0.3, y: 0.3 },
-    },
-  },
-  {
-    id: "top-right",
-    name: "Top Right",
-    icon: "corner",
-    transform: {
-      position: { x: 0.35, y: -0.35 },
-      scale: { x: 0.3, y: 0.3 },
-    },
-  },
-  {
-    id: "bottom-left",
-    name: "Bottom Left",
-    icon: "corner",
-    transform: {
-      position: { x: -0.35, y: 0.35 },
-      scale: { x: 0.3, y: 0.3 },
-    },
-  },
-  {
-    id: "bottom-right",
-    name: "Bottom Right",
-    icon: "corner",
-    transform: {
-      position: { x: 0.35, y: 0.35 },
-      scale: { x: 0.3, y: 0.3 },
-    },
-  },
-  {
-    id: "split-left",
-    name: "Split Left",
-    icon: "split",
-    transform: {
-      position: { x: -0.25, y: 0 },
-      scale: { x: 0.5, y: 1 },
-    },
-  },
-  {
-    id: "split-right",
-    name: "Split Right",
-    icon: "split",
-    transform: {
-      position: { x: 0.25, y: 0 },
-      scale: { x: 0.5, y: 1 },
-    },
-  },
-  {
-    id: "split-top",
-    name: "Split Top",
-    icon: "split",
-    transform: {
-      position: { x: 0, y: -0.25 },
-      scale: { x: 1, y: 0.5 },
-    },
-  },
-  {
-    id: "split-bottom",
-    name: "Split Bottom",
-    icon: "split",
-    transform: {
-      position: { x: 0, y: 0.25 },
-      scale: { x: 1, y: 0.5 },
-    },
-  },
-  {
-    id: "center-small",
-    name: "Center Small",
-    icon: "center",
-    transform: {
-      position: { x: 0, y: 0 },
-      scale: { x: 0.5, y: 0.5 },
-    },
-  },
-  {
-    id: "center-medium",
-    name: "Center Medium",
-    icon: "center",
-    transform: {
-      position: { x: 0, y: 0 },
-      scale: { x: 0.7, y: 0.7 },
-    },
-  },
-  {
-    id: "fullscreen",
-    name: "Full Screen",
-    icon: "center",
-    transform: {
-      position: { x: 0, y: 0 },
-      scale: { x: 1, y: 1 },
-    },
-  },
-];
+type PiPPreset = PiPPresetSpec;
+const PIP_PRESETS = PIP_PRESET_SPECS;
 
 const PresetIcon: React.FC<{ type: string; className?: string }> = ({
   type,
@@ -183,7 +84,7 @@ const PresetButton: React.FC<{
         ? "bg-primary/20 border-primary text-primary"
         : "bg-bg-2 border-border text-fg-3 hover:text-fg hover:border-primary/50"
     }`)}>
-    <PresetIcon type={preset.icon} />
+    <PresetIcon type={preset.group} />
     <span className="text-fg-2 font-normal truncate max-w-full text-[8px]">
       {preset.name}
     </span>
@@ -220,34 +121,28 @@ export const PiPSection: React.FC<PiPSectionProps> = ({ clipId }) => {
     return clip.transform;
   }, [clip]);
 
-  const activePresetId = useMemo(() => {
-    for (const preset of PIP_PRESETS) {
-      const pt = preset.transform;
-      if (
-        pt.position &&
-        pt.scale &&
-        Math.abs(currentTransform.position.x - pt.position.x) < 0.05 &&
-        Math.abs(currentTransform.position.y - pt.position.y) < 0.05 &&
-        Math.abs(currentTransform.scale.x - pt.scale.x) < 0.05 &&
-        Math.abs(currentTransform.scale.y - pt.scale.y) < 0.05
-      ) {
-        return preset.id;
-      }
-    }
-    return null;
-  }, [currentTransform]);
+  const canvasWidth = project.settings.width || 1920;
+  const canvasHeight = project.settings.height || 1080;
+
+  const activePresetId = useMemo(
+    () => matchPiPPresetId(currentTransform, canvasWidth, canvasHeight),
+    [currentTransform, canvasWidth, canvasHeight],
+  );
 
   const handlePresetClick = useCallback(
     (preset: PiPPreset) => {
       if (!clip) return;
+      const computed = computePiPPresetTransform(preset.id as PiPPresetId, canvasWidth, canvasHeight, currentTransform);
       const newTransform: Transform = {
         ...currentTransform,
-        position: preset.transform.position || currentTransform.position,
-        scale: preset.transform.scale || currentTransform.scale,
+        position: computed.position,
+        scale: computed.scale,
+        anchor: computed.anchor,
+        ...(computed.borderRadius !== undefined ? { borderRadius: computed.borderRadius } : {}),
       };
       updateClipTransform(clipId, newTransform);
     },
-    [clip, clipId, currentTransform, updateClipTransform],
+    [clip, clipId, canvasWidth, canvasHeight, currentTransform, updateClipTransform],
   );
 
   const handlePositionChange = useCallback(
@@ -318,9 +213,9 @@ export const PiPSection: React.FC<PiPSectionProps> = ({ clipId }) => {
     updateClipTransform(clipId, defaultTransform);
   }, [clip, clipId, updateClipTransform]);
 
-  const cornerPresets = PIP_PRESETS.filter((p) => p.icon === "corner");
-  const splitPresets = PIP_PRESETS.filter((p) => p.icon === "split");
-  const centerPresets = PIP_PRESETS.filter((p) => p.icon === "center");
+  const cornerPresets = PIP_PRESETS.filter((p) => p.group === "corner");
+  const splitPresets = PIP_PRESETS.filter((p) => p.group === "split");
+  const centerPresets = PIP_PRESETS.filter((p) => p.group === "center");
 
   return (
     <div className="space-y-3">
@@ -399,15 +294,19 @@ export const PiPSection: React.FC<PiPSectionProps> = ({ clipId }) => {
               label={t("X Position")}
               value={currentTransform.position.x}
               onChange={(v) => handlePositionChange("x", v)}
-              min={-1}
-              max={1}
+              min={-Math.round(canvasWidth / 2)}
+              max={Math.round(canvasWidth / 2)}
+              step={1}
+              unit="px"
             />
             <ControlSlider
               label={t("Y Position")}
               value={currentTransform.position.y}
               onChange={(v) => handlePositionChange("y", v)}
-              min={-1}
-              max={1}
+              min={-Math.round(canvasHeight / 2)}
+              max={Math.round(canvasHeight / 2)}
+              step={1}
+              unit="px"
             />
           </div>
 

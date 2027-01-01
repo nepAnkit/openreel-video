@@ -18,6 +18,7 @@ import { useEditorWorkspaceStore } from "../../stores/editor-workspace-store";
 import { useOnboardingStore } from "../../stores/onboarding-store";
 import { useRouter } from "../../hooks/use-router";
 import { toast } from "../../stores/notification-store";
+import { importFilesToTimeline } from "../../services/import-to-timeline";
 import "./mobile-project-home.css";
 
 const TemplateGallery = lazy(() => import("./TemplateGallery").then(m => ({ default: m.TemplateGallery })));
@@ -124,27 +125,7 @@ export function MobileProjectHome({ initialTab }: { initialTab?: "templates" | "
       useOnboardingStore.getState().markFormatChosen(projectId);
       useEditorWorkspaceStore.getState().setSection("media");
       navigate("editor");
-      for (const file of files) {
-        if (useProjectStore.getState().project.id !== projectId) break;
-        const before = new Set(useProjectStore.getState().project.mediaLibrary.items.map(item => item.id));
-        const result = await useProjectStore.getState().importMedia(file);
-        if (!result.success) { toast.error(translateNow("Could not import {name}", { name: file.name }), result.error?.message); continue; }
-        // CapCut-style: picked media lands straight on the timeline,
-        // appended after whatever is already there.
-        const state = useProjectStore.getState();
-        const item = state.project.mediaLibrary.items.find(entry => !before.has(entry.id));
-        if (item && state.project.id === projectId) {
-          // Match the canvas to the first clip so vertical video fills
-          // the phone preview instead of pillarboxing in 16:9.
-          const w = item.metadata?.width, h = item.metadata?.height;
-          if (state.project.timeline.duration === 0 && w && h) {
-            const format = h > w ? { width: 1080, height: 1920 }
-              : w === h ? { width: 1080, height: 1080 } : { width: 1920, height: 1080 };
-            await state.updateSettings(format);
-          }
-          await useProjectStore.getState().placeMediaClip(item.id, undefined, useProjectStore.getState().project.timeline.duration);
-        }
-      }
+      await importFilesToTimeline(files);
     } catch { toast.error(translateNow("Could not start the project"), translateNow("Your current project is still available. Try again.")); }
     finally { operation.current = false; setOpening(null); }
   };
@@ -246,7 +227,7 @@ export function MobileProjectHome({ initialTab }: { initialTab?: "templates" | "
         </section>}
       </ScrollArea>
       <nav className="mobile-project-nav" aria-label={t("Main")}>
-        {([["projects", "Projects"], ["templates", "Templates"], ["learn", "Learn"]] as const).map(([value, label]) => <Button variant="ghost" aria-pressed={tab === value} className={tab === value ? "is-active" : ""} key={value} onClick={() => setTab(value)}><span><MobileHomeIcon name={value}/></span><small>{label}</small></Button>)}
+        {([["projects", "Projects"], ["templates", "Templates"], ["learn", "Learn"]] as const).map(([value, label]) => <Button variant="ghost" aria-pressed={tab === value} className={tab === value ? "is-active" : ""} key={value} onClick={() => setTab(value)}><span><MobileHomeIcon name={value}/></span><small>{t(label)}</small></Button>)}
       </nav>
       <Dialog open={deleting !== null} onOpenChange={open => { if (!open && !deleteBusy) setDeleting(null); }}>
         <DialogContent>

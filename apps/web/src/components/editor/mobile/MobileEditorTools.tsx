@@ -11,6 +11,7 @@ import { getTimelineItemRanges } from "../../../utils/timeline-item-actions";
 import { editTimelineSelection } from "../../../services/linked-timeline-edit";
 import { toast } from "../../../stores/notification-store";
 import { importFilesToTimeline } from "../../../services/import-to-timeline";
+import { computePiPPresetTransform } from "../../../utils/pip-layout";
 import { canResetClipTransform, resetClipTransform } from "../../../services/reset-clip-transform";
 import { editClipSpeed } from "../../../services/clip-speed-edit";
 import { MobileToolDock } from "./MobileToolDock";
@@ -35,7 +36,7 @@ const sheetForTool: Partial<Record<MobileToolId, MobileSheetId>> = {
   music: "music", sfx: "sfx", voiceover: "voiceover", tts: "tts",
   transitions: "transitions", cutout: "cutout", vertical: "vertical",
   noise: "noise", enhance: "enhance", silence: "silence", freeze: "freeze",
-  templates: "templates", graphics: "stickers",
+  templates: "templates", graphics: "stickers", overlay: "pip", "add-overlay": "pip",
 };
 /** Root categories that swap the dock to a group level. */
 const groupTools: ReadonlySet<MobileToolId> = new Set(["audio", "effects", "background"]);
@@ -153,7 +154,8 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
 
   const onTool = useCallback((id: MobileToolId) => {
     if (id === "add") { addInput.current?.click(); return; }
-    if (id === "add-overlay" || id === "overlay") { overlayInput.current?.click(); return; }
+    if (id === "add-overlay") { overlayInput.current?.click(); return; }
+    if (id === "overlay") { setSheetClipId(ids[0] ?? null); setSheet("pip"); return; }
     if (id === "find") { setToolsOpen(true); return; }
     if (id === "edit") { selectClipAtPlayhead(); return; }
     // One-tap sheet categories set their group underneath, so closing the
@@ -161,10 +163,25 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
     if (id === "captions" && !clipLevel) { setGroup("captions"); openCaptions(); return; }
     if ((id === "filters" || id === "adjust") && !clipLevel) setGroup("filters");
     if (groupTools.has(id) && !clipLevel && group !== id) { setGroup(id); return; }
-    if (!ids.length && sheetForTool[id] && !["ratio","background","bg-color","bg-blur","bg-none","add-text","text","stickers","music","sfx","voiceover","tts","templates","graphics"].includes(id)) {
+    if (!ids.length && sheetForTool[id] && !["ratio","background","bg-color","bg-blur","bg-none","add-text","text","stickers","music","sfx","voiceover","tts","templates","graphics","overlay"].includes(id)) {
       selectClipAtPlayhead();
       const picked = useUIStore.getState().getSelectedClipIds()[0];
-      if (picked) { setSheetClipId(picked); setSheet(sheetForTool[id]!); return; }
+      if (!picked) return;
+      const pickedClip = useProjectStore.getState().getClip(picked);
+      const pickedMedia = pickedClip ? useProjectStore.getState().getMediaItem(pickedClip.mediaId) : undefined;
+      const pickedTrack = pickedClip ? useProjectStore.getState().project.timeline.tracks.find(item => item.id === pickedClip.trackId) : undefined;
+      if (pickedTrack?.locked) { toast.info(translateNow("This track is locked")); return; }
+      const pickedCaps = getMediaItemCapabilities(pickedMedia);
+      if (["volume", "fade", "noise", "silence", "enhance"].includes(id) && pickedTrack?.type !== "audio" && !pickedCaps.audio) {
+        toast.info(translateNow("This clip has no audio to adjust"));
+        return;
+      }
+      if (["cutout", "vertical", "extract"].includes(id) && pickedMedia?.type !== "video") {
+        toast.info(translateNow("This works on video clips"));
+        return;
+      }
+      setSheetClipId(picked);
+      setSheet(sheetForTool[id]!);
       return;
     }
     if (unavailable.includes(id)) { toast.info(guardReason(id)); return; }
@@ -213,8 +230,12 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
     window.addEventListener("videdits:find-tool", open);
     window.addEventListener("videdits:add-text", addText);
     window.addEventListener("videdits:open-inspector", inspector);
-    return () => { window.removeEventListener("videdits:find-tool", open); window.removeEventListener("videdits:open-inspector", inspector); };
-  }, []);
+    return () => {
+      window.removeEventListener("videdits:find-tool", open);
+      window.removeEventListener("videdits:add-text", addText);
+      window.removeEventListener("videdits:open-inspector", inspector);
+    };
+  }, [onPanel]);
 
   const runEdit = async (operation: "split" | "delete" | "duplicate") => {
     const ui = useUIStore.getState(), timeline = useTimelineStore.getState();
@@ -243,24 +264,60 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
     } catch (error) { toast.error(translateNow("Could not replace media"), error instanceof Error ? error.message : translateNow("Try again.")); }
     finally { busyRef.current = false; setBusy(false); }
   };
-  /** Overlay: picked media lands on a new track above, at the playhead. */
+  /** Overlay: picked media lands on a new track above at the playhead, sized as a PiP corner overlay. */
   const importOverlay = async (files: File[]) => {
     for (const file of files) {
-      const before = new Set(useProjectStore.getState().project.mediaLibrary.items.map(item => item.id));
-      const result = await useProjectStore.getState().importMedia(file);
-      if (!result.success) { toast.error(translateNow("Could not import {name}", { name: file.name }), result.error?.message); continue; }
-      const state = useProjectStore.getState();
-      const item = state.project.mediaLibrary.items.find(entry => !before.has(entry.id));
-      if (!item) continue;
-      const trackResult = await state.addTrack(item.type === "audio" ? "audio" : "video", 0);
-      const tracks = useProjectStore.getState().project.timeline.tracks;
-      const newTrack = tracks.find(entry => entry.type === (item.type === "audio" ? "audio" : "video")
-        && entry.clips.length === 0 && entry.id !== track?.id) ?? tracks[0];
-      const placed = await useProjectStore.getState().placeMediaClip(
-        item.id, trackResult.success ? newTrack?.id : undefined,
-        useTimelineStore.getState().playheadPosition);
-      if (placed.success) toast.success(translateNow("Overlay added at the playhead"));
-      else toast.error(translateNow("Overlay could not be placed"), placed.error?.message);
+      if (file.size === 0) {
+        toast.error(translateNow("Could not import {name}", { name: file.name }), translateNow("This file is empty."));
+        continue;
+      }
+      try {
+        const beforeMedia = new Set(useProjectStore.getState().project.mediaLibrary.items.map(item => item.id));
+        const result = await useProjectStore.getState().importMedia(file);
+        if (!result.success) {
+          toast.error(translateNow("Could not import {name}", { name: file.name }), result.error?.message);
+          continue;
+        }
+        const state = useProjectStore.getState();
+        const item = state.project.mediaLibrary.items.find(entry => !beforeMedia.has(entry.id));
+        if (!item) continue;
+        const targetType = item.type === "audio" ? "audio" : "video";
+        const beforeTracks = new Set(state.project.timeline.tracks.map(entry => entry.id));
+        const trackResult = await state.addTrack(targetType, 0);
+        const afterTracks = useProjectStore.getState().project.timeline.tracks;
+        const newTrack = trackResult.success
+          ? afterTracks.find(entry => !beforeTracks.has(entry.id))
+          : afterTracks.find(entry => entry.type === targetType);
+        const beforeClips = new Set(afterTracks.flatMap(entry => entry.clips.map(c => c.id)));
+        const placed = await useProjectStore.getState().placeMediaClip(
+          item.id,
+          newTrack?.id,
+          useTimelineStore.getState().playheadPosition,
+        );
+        if (!placed.success) {
+          toast.error(translateNow("Overlay could not be placed"), placed.error?.message);
+          continue;
+        }
+        const latest = useProjectStore.getState();
+        const placedClip = latest.project.timeline.tracks
+          .flatMap(entry => entry.clips)
+          .find(c => !beforeClips.has(c.id));
+        if (placedClip && targetType !== "audio") {
+          const { width, height } = latest.project.settings;
+          const pipTransform = computePiPPresetTransform("bottom-right", width, height, placedClip.transform);
+          await latest.updateClipTransform(placedClip.id, pipTransform);
+          setDismissedSelection(null);
+          useUIStore.getState().select({ type: "clip", id: placedClip.id, trackId: placedClip.trackId });
+          setSheetClipId(placedClip.id);
+          setSheet("pip");
+        }
+        toast.success(translateNow("Overlay added at the playhead"));
+      } catch (error) {
+        toast.error(
+          translateNow("Could not import {name}", { name: file.name }),
+          error instanceof Error ? error.message : translateNow("Try another media file."),
+        );
+      }
     }
   };
   const onBack = () => {
@@ -280,7 +337,7 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
       onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ""; if (files.length) void importOverlay(files); }} />
     <MobileToolDock tools={dockTools} level={level} selectionTitle={clipLevel ? selectionTitle : undefined}
       onTool={onTool} onBack={onBack} unavailable={clipLevel ? unavailable : []} />
-    {sheet && <MobileSheet sheet={sheet} clipId={sheetClipId ?? ids[0] ?? null} onClose={() => setSheet(null)} />}
+    {sheet && <MobileSheet sheet={sheet} clipId={sheetClipId ?? ids[0] ?? null} onClose={() => setSheet(null)} onAddOverlay={() => overlayInput.current?.click()} />}
     <MobileToolsSheet open={toolsOpen} onOpenChange={setToolsOpen} onTool={onTool} unavailable={unavailable} recent={recent} />
     <Dialog open={replacement !== null} onOpenChange={open => { if (!open && !busyRef.current) setReplacement(null); }}>
       <DialogContent>

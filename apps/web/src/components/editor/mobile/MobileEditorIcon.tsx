@@ -1,5 +1,6 @@
 // Original SVG paths from the supplied Mobile editor component.
 const paths = {
+  "pip": "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5zm10 8h6v5h-6v-5z",
   "edit": "M9 6a3 3 0 1 1-6 0a3 3 0 1 1 6 0M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0M8.1 8.1 12 12M20 4 8.1 15.9M14.8 14.8 20 20",
   "audio": "M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0M21 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0",
   "text": "M4 7V4h16v3M9 20h6M12 4v16",
