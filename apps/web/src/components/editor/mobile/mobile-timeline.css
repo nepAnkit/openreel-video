@@ -96,3 +96,14 @@
 }
 .editor-phone [data-phone-track="audio"]:not(:has([data-timeline-clip]))::before { content: '+ Add audio'; }
 .editor-phone [data-phone-track="text"]:not(:has([data-timeline-clip]))::before { content: '+ Add text'; }
+
+/* Kid-simple timeline: fat clips, thick playhead, big add. */
+.editor-phone [data-phone-timeline] [data-timeline-clip] { border-radius: 12px !important; }
+.editor-phone [data-phone-timeline] [data-timeline-clip][aria-pressed="true"] { border: 3px solid #fff !important; }
+.mobile-timeline-playhead { width: 4px; border-radius: 2px; }
+.mobile-timeline-playhead > span { width: 16px; height: 16px; left: -6px; top: -6px; }
+.editor-phone [data-phone-timeline] .mobile-timeline-add {
+  width: 60px; min-width: 60px; height: 60px; min-height: 60px; border-radius: 50%;
+  background: #2f7de1; color: #fff; font-size: 20px;
+}
+.editor-phone [data-phone-timeline] .mobile-timeline-add { display: none; }

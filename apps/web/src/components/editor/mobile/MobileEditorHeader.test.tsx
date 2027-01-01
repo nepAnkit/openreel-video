@@ -20,17 +20,16 @@ describe("mobile editor header", () => {
     await act(async () => finish());
     expect(mocks.navigate).toHaveBeenCalledWith("recent");
   });
-  it("keeps the editor open after a failed save and retains the AI/export/menu entry points", async () => {
+  it("keeps the editor open after a failed save and retains the export/menu entry points", async () => {
     mocks.save.mockRejectedValueOnce(new Error("Storage full"));
     const ai = vi.fn(), exported = vi.fn();
     render(<MobileEditorHeader onAI={ai} onExport={exported} menu={<span>Editing menu retained</span>}/>);
     fireEvent.click(screen.getByRole("button", {name: "Back to projects"}));
     await waitFor(() => expect(mocks.error).toHaveBeenCalled());
     expect(mocks.navigate).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", {name: "AI assist"}));
     fireEvent.click(screen.getByRole("button", {name: "Export"}));
-    expect(ai).toHaveBeenCalledOnce(); expect(exported).toHaveBeenCalledOnce();
+    expect(exported).toHaveBeenCalledOnce();
     expect(screen.getByText("Editing menu retained")).toBeInTheDocument();
-    expect(screen.getByRole("button", {name: "Project menu"})).toHaveTextContent("Golden Hour1080p · 30 fps · Saved");
+    expect(screen.getByRole("button", {name: "Project menu"})).toHaveTextContent("Golden HourSaved");
   });
 });

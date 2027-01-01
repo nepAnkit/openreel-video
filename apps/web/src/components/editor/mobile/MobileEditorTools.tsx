@@ -38,7 +38,7 @@ const sheetForTool: Partial<Record<MobileToolId, MobileSheetId>> = {
   templates: "templates", graphics: "stickers",
 };
 /** Root categories that swap the dock to a group level. */
-const groupTools: ReadonlySet<MobileToolId> = new Set(["audio", "text", "effects", "overlay", "background"]);
+const groupTools: ReadonlySet<MobileToolId> = new Set(["audio", "effects", "overlay", "background"]);
 /** Remaining catalogue tools that still need the library/inspector panels. */
 const assetSections: Partial<Record<MobileToolId, AssetSection>> = {
   media: "media", generate: "ai", recipes: "recipes", settings: "settings",
@@ -176,7 +176,7 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
       return;
     }
     if (id === "captions") { openCaptions(); return; }
-    if (id === "trim") { toast.info(translateNow("Drag the white handles at the clip edges to trim")); return; }
+    if (id === "trim") { toast.info(translateNow("Drag the white ends of the clip to make it shorter")); return; }
     if (id === "reverse" && ids[0]) {
       const current = useProjectStore.getState().getClip(ids[0]);
       void editClipSpeed(project.id, ids[0], { reversed: !current?.reversed }, true);

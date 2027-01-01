@@ -27,3 +27,10 @@
   box-shadow: 0 6px 20px rgba(0, 0, 0, .4);
 }
 .mobile-add-media-pill span { font-size: 20px; font-weight: 300; margin-right: 2px; }
+.mobile-add-media-empty .mobile-add-media-big { min-height: 168px; border-radius: 28px; }
+.mobile-add-media-plus { width: 64px; height: 64px; font-size: 42px; }
+.mobile-add-media-big strong { font-size: 24px; }
+.mobile-add-media-big small { font-size: 15px; }
+.mobile-add-media-pill { height: 56px; min-height: 56px; padding: 0 24px; border-radius: 28px; font-size: 17px; font-weight: 800; }
+/* Dock Add is the one Add button once editing; no floating duplicates. */
+.mobile-add-media-pill { display: none; }

@@ -104,3 +104,31 @@
 .editor-phone[data-platform="android"] .mobile-tool-button { padding-top: 6px; }
 .editor-phone[data-platform="android"] .mobile-tool-icon { width: auto; height: 26px; border-radius: 0; background: transparent; }
 .editor-phone[data-platform="android"] .mobile-tool-label { font-size: 10px; }
+
+/* Kid-simple phone UI: five big labelled buttons, nothing tiny. */
+.mobile-tool-dock, .editor-phone[data-platform="android"] .mobile-tool-dock {
+  height: calc(96px + env(safe-area-inset-bottom, 0px));
+  background: #101216; border-top: 1px solid #262a33;
+}
+.mobile-tool-dock .mobile-tool-row { padding: 6px 6px 0; gap: 4px; overflow-x: auto; }
+.mobile-tool-dock .mobile-tool-button {
+  flex: 1 1 0; min-width: 52px; gap: 5px; padding: 4px 0 8px; border-radius: 18px; color: #f4f6fb;
+}
+.mobile-tool-dock .mobile-tool-button:active { background: #232733; }
+.mobile-tool-dock .mobile-tool-icon,
+.editor-phone[data-platform="android"] .mobile-tool-icon {
+  width: 52px; height: 44px; border-radius: 16px; background: #232733;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.mobile-tool-dock .mobile-tool-icon svg { width: 27px; height: 27px; }
+.mobile-tool-dock .mobile-tool-label,
+.editor-phone[data-platform="android"] .mobile-tool-label { font-size: 13px; font-weight: 700; }
+.mobile-tool-dock .mobile-tool-button:first-child .mobile-tool-icon { background: #2f7de1; color: #fff; }
+.mobile-tool-dock.is-clip .mobile-tool-button:first-child .mobile-tool-icon { background: #232733; }
+.mobile-tool-dock .mobile-tool-button.is-danger .mobile-tool-icon { background: #4a1f24; }
+.mobile-tool-dock .mobile-dock-back { flex-basis: 44px; height: 72px; border-radius: 16px; background: #232733; }
+.mobile-tool-dock.is-clip .mobile-tool-button { min-width: 50px; }
+.mobile-tool-dock.is-clip .mobile-tool-button { min-width: 44px; }
+.mobile-tool-dock.is-clip .mobile-tool-icon { width: 44px; height: 40px; }
+.mobile-tool-dock.is-clip .mobile-dock-back { flex-basis: 36px; }
+.mobile-tool-dock.is-clip .mobile-tool-label { font-size: 12px; }

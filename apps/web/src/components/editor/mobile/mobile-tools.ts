@@ -26,19 +26,11 @@ const tool = (id: MobileToolId, label: string, icon: MobileEditorIconName, extra
  * real group, sheet or action; nothing here is decorative.
  */
 export const MOBILE_MAIN_TOOLS: readonly MobileTool[] = [
-  tool("edit", "Edit", "edit", { keywords: "split trim clip" }),
-  tool("audio", "Audio", "audio", { keywords: "music sound voiceover" }),
-  tool("text", "Text", "text", { keywords: "title words" }),
-  tool("effects", "Effects", "effects", { keywords: "video effects" }),
-  tool("overlay", "Overlay", "image", { keywords: "picture in picture add photo video" }),
-  tool("captions", "Captions", "captions", { keywords: "subtitles auto captions" }),
-  tool("filters", "Filters", "filters", { keywords: "looks colour color" }),
-  tool("adjust", "Adjust", "adjust", { keywords: "brightness contrast colour color" }),
-  tool("stickers", "Stickers", "sticker", { keywords: "emoji graphics" }),
-  tool("ratio", "Aspect ratio", "ratio", { keywords: "canvas size 9:16 16:9 square" }),
-  tool("background", "Background", "background", { keywords: "canvas colour blur" }),
   tool("add", "Add", "plus", { keywords: "import video photo gallery" }),
-  tool("find", "Find tool", "search", { keywords: "search all tools" }),
+  tool("text", "Text", "text", { keywords: "title words" }),
+  tool("music", "Music", "audio", { keywords: "music sound song" }),
+  tool("filters", "Look", "sparkle", { keywords: "filters looks colour color" }),
+  tool("find", "More", "tmpl", { keywords: "search all tools effects captions stickers" }),
 ];
 
 /** Group levels shown in the dock after tapping a root category. */
@@ -87,31 +79,13 @@ export const MOBILE_DOCK_GROUPS: Partial<Record<MobileToolId, readonly MobileToo
  * instead of vanishing.
  */
 export const MOBILE_CLIP_TOOLS: readonly MobileTool[] = [
+  tool("trim", "Trim", "trim"),
   tool("split", "Split", "split"),
-  tool("volume", "Volume", "volume"),
-  tool("animate", "Animations", "animate"),
-  tool("effects", "Effects", "effects"),
-  tool("delete", "Delete", "del", { danger: true }),
+  tool("text", "Text", "text"),
+  tool("music", "Music", "audio"),
   tool("speed", "Speed", "speed"),
-  tool("crop", "Crop", "crop"),
-  tool("duplicate", "Duplicate", "dup"),
-  tool("replace", "Replace", "replace"),
-  tool("adjust", "Adjust", "adjust"),
-  tool("filters", "Filters", "filters"),
-  tool("cutout", "Remove BG", "person", { ai: true, keywords: "remove background cut out" }),
-  tool("opacity", "Opacity", "opacity"),
-  tool("transform", "Transform", "transform", { keywords: "position scale rotate" }),
-  tool("vertical", "Auto reframe", "vertical", { ai: true, keywords: "reframe portrait resize" }),
-  tool("extract", "Extract audio", "extract", { keywords: "separate audio" }),
-  tool("noise", "Reduce noise", "noise", { keywords: "denoise background audio" }),
-  tool("enhance", "Enhance voice", "mic", { ai: true, keywords: "speech dialogue" }),
-  tool("freeze", "Freeze", "freeze", { keywords: "hold frame" }),
-  tool("reverse", "Reverse", "reverse", { keywords: "direction backwards" }),
-  tool("transitions", "Transitions", "transition"),
-  tool("fade", "Fade", "sfx", { keywords: "audio fade in out" }),
-  tool("silence", "Remove pauses", "sparkle", { ai: true, keywords: "silence cut" }),
-  tool("style", "Style", "text", { keywords: "text style font" }),
-  tool("reset-transform", "Reset transform", "adjust", { keywords: "reset position scale rotation opacity" }),
+  tool("delete", "Delete", "del", { danger: true }),
+  tool("find", "More", "tmpl"),
 ];
 
 export const MOBILE_TOOL_GROUPS: readonly { title: string; items: readonly MobileTool[] }[] = [
@@ -141,7 +115,7 @@ export const MOBILE_TOOL_GROUPS: readonly { title: string; items: readonly Mobil
   ] },
   { title: "More tools", items: [
     tool("media", "Media", "tmpl", { keywords: "import video image photo stock record" }),
-    MOBILE_MAIN_TOOLS[1], MOBILE_MAIN_TOOLS[2], MOBILE_MAIN_TOOLS[5],
+    tool("audio", "Audio", "audio"), tool("text", "Text", "text"), tool("captions", "Captions", "captions"),
     tool("graphics", "Graphics", "sticker", { keywords: "shape svg sticker background shader" }),
     tool("generate", "AI Generate", "sparkle", { ai: true, keywords: "image video speech text to speech" }),
     tool("recipes", "Recipes", "tmpl", { keywords: "presets save clip effects" }),
@@ -155,5 +129,5 @@ export const MOBILE_TOOL_GROUPS: readonly { title: string; items: readonly Mobil
 ];
 
 export const MOBILE_QUICK_TOOLS = [
-  MOBILE_CLIP_TOOLS[0], MOBILE_MAIN_TOOLS[2], MOBILE_CLIP_TOOLS[5], MOBILE_TOOL_GROUPS[2].items[0],
+  MOBILE_CLIP_TOOLS[1], MOBILE_MAIN_TOOLS[1], MOBILE_CLIP_TOOLS[4], MOBILE_TOOL_GROUPS[2].items[0],
 ] as const;

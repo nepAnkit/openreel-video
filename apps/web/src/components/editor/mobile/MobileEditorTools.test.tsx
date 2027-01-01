@@ -80,8 +80,7 @@ describe("mobile editing tools", () => {
     useUIStore.getState().select({ type: "text-clip", id: title!.id, trackId: "titles" });
     useProjectStore.getState().actionHistory.clear();
     render(<MobileEditorTools onPanel={vi.fn()}/>);
-    expect(screen.getByRole("button", { name: "Animations" })).not.toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByRole("button", { name: "Volume" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Trim" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(useProjectStore.getState().getTextClip(title!.id)).toBeUndefined());
     await act(async () => { expect((await useProjectStore.getState().undo()).success).toBe(true); });
@@ -94,29 +93,26 @@ describe("mobile dock levels and sheets", () => {
   it("shows the root dock in order and swaps to clip tools on selection", () => {
     render(<MobileEditorTools onPanel={vi.fn()}/>);
     const root = screen.getAllByRole("button").map(button => button.textContent);
-    expect(root.slice(0, 6)).toEqual(["Edit", "Audio", "Text", "Effects", "Overlay", "Captions"]);
+    expect(root.slice(0, 5)).toEqual(["Add", "Text", "Music", "Look", "More"]);
     act(() => selectVideo());
     expect(screen.getByRole("button", { name: "Split" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Back to main tools" })).toBeInTheDocument();
   });
 
-  it("opens a volume sheet with a slider instead of the desktop inspector", async () => {
+  it("opens a speed sheet instead of the desktop inspector", async () => {
     selectVideo();
     const onPanel = vi.fn();
     render(<MobileEditorTools onPanel={onPanel}/>);
-    fireEvent.click(screen.getByRole("button", { name: "Volume" }));
-    expect(screen.getByRole("dialog", { name: "Volume" })).toBeInTheDocument();
-    expect(screen.getByRole("slider", { name: "Volume" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Speed" }));
+    expect(screen.getByRole("dialog", { name: "Speed" })).toBeInTheDocument();
     expect(onPanel).not.toHaveBeenCalledWith("inspector");
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.queryByRole("dialog", { name: "Volume" })).not.toBeInTheDocument();
   });
 
-  it("walks group levels with the back chevron", () => {
+  it("keeps advanced tools behind More", () => {
     render(<MobileEditorTools onPanel={vi.fn()}/>);
-    fireEvent.click(screen.getByRole("button", { name: "Audio" }));
-    expect(screen.getByRole("button", { name: "Music" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });
