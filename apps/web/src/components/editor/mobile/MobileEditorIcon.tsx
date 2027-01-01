@@ -34,7 +34,14 @@ const paths = {
   "undo": "M3 7v6h6M21 17a9 9 0 0 0-15-6.7L3 13",
   "redo": "M21 7v6h-6M3 17a9 9 0 0 1 15-6.7L21 13",
   "plus": "M12 5v14M5 12h14",
-  "fullscreen": "M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"
+  "fullscreen": "M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3",
+  "image": "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 16l5-5 4 4 3-3 6 6M8.5 8.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
+  "ratio": "M4 4h16v16H4zM4 9h16M9 4v16",
+  "background": "M4 4h16v16H4zM4 15l5-5 4 4 3-3 4 4",
+  "check": "M4 12.5l5 5L20 6.5",
+  "opacity": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18a9 9 0 0 1 0-18z",
+  "transform": "M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3",
+  "extract": "M9 18V6l10-2v11M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM4 3l3 3M7 3L4 6"
 } as const;
 
 export type MobileEditorIconName = keyof typeof paths;

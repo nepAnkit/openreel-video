@@ -49,3 +49,4 @@
   .mobile-export-advanced .export-device-estimate button { min-width: 44px; min-height: 44px; max-width: 100%; height: auto; white-space: normal; overflow-wrap: anywhere; }
 }
 @media (max-height:500px) { .mobile-editor-sheet.mobile-export-sheet { --mobile-sheet-top: 52px; } }
+.mobile-export-note { margin: 0; color: #a1a4ac; font-size: 12.5px; line-height: 1.5; }

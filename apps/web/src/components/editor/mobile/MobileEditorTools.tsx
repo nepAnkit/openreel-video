@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, Input } from "@openreel/ui";
 import { getMediaItemCapabilities } from "@openreel/core";
 import { useProjectStore } from "../../../stores/project-store";
@@ -12,22 +12,36 @@ import { editTimelineSelection } from "../../../services/linked-timeline-edit";
 import { toast } from "../../../stores/notification-store";
 import { importFilesToTimeline } from "../../../services/import-to-timeline";
 import { canResetClipTransform, resetClipTransform } from "../../../services/reset-clip-transform";
+import { editClipSpeed } from "../../../services/clip-speed-edit";
 import { MobileToolDock } from "./MobileToolDock";
 import { MobileToolsSheet } from "./MobileToolsSheet";
-import type { MobileToolId } from "./mobile-tools";
+import { MobileSheet, type MobileSheetId } from "./MobileSheets";
+import {
+  MOBILE_CLIP_TOOLS, MOBILE_DOCK_GROUPS, MOBILE_MAIN_TOOLS, type MobileToolId,
+} from "./mobile-tools";
 import "./mobile-tools.css";
 import { useT } from "@openreel/i18n/react";
 import { translateNow } from "@openreel/i18n/translate";
 
 type CompactPanel = "timeline" | "media" | "inspector" | "chat";
-const inspectorSections: Partial<Record<MobileToolId, string>> = {
-  trim: "transform", speed: "speed", volume: "clip-audio", animate: "keyframes", crop: "crop",
-  filters: "color-grading", reverse: "speed", freeze: "speed-curves", noise: "background-noise-removal",
-  silence: "auto-cut-silence", cutout: "background-removal", vertical: "auto-reframe", enhance: "clip-audio",
+
+/** Tools that open a native/hosted mobile sheet instead of a desktop panel. */
+const sheetForTool: Partial<Record<MobileToolId, MobileSheetId>> = {
+  volume: "volume", fade: "fade", speed: "speed", opacity: "opacity",
+  adjust: "adjust", filters: "filters", effects: "effects", animate: "animate",
+  crop: "crop", transform: "transform", ratio: "ratio", background: "background",
+  "bg-color": "background", "bg-blur": "background", "bg-none": "background",
+  "add-text": "text", text: "text", style: "style", stickers: "stickers",
+  music: "music", sfx: "sfx", voiceover: "voiceover", tts: "tts",
+  transitions: "transitions", cutout: "cutout", vertical: "vertical",
+  noise: "noise", enhance: "enhance", silence: "silence", freeze: "freeze",
+  templates: "templates", graphics: "stickers",
 };
+/** Root categories that swap the dock to a group level. */
+const groupTools: ReadonlySet<MobileToolId> = new Set(["audio", "text", "effects", "overlay", "background"]);
+/** Remaining catalogue tools that still need the library/inspector panels. */
 const assetSections: Partial<Record<MobileToolId, AssetSection>> = {
-  audio: "audio", music: "audio", sfx: "audio", voiceover: "audio", text: "text", captions: "text",
-  effects: "effects", transitions: "transitions", media: "media", graphics: "graphics", generate: "ai", recipes: "recipes", settings: "settings",
+  media: "media", generate: "ai", recipes: "recipes", settings: "settings",
 };
 
 export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) => void }) {
@@ -39,12 +53,16 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
   const playbackLocked = useTimelineStore(s => !!s.playbackLockedReason);
   const linked = useEditorWorkspaceStore(s => s.linkedSelection);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [group, setGroup] = useState<MobileToolId | null>(null);
+  const [sheet, setSheet] = useState<MobileSheetId | null>(null);
+  const [sheetClipId, setSheetClipId] = useState<string | null>(null);
   const [dismissedSelection, setDismissedSelection] = useState<typeof selection | null>(null);
   const [recent, setRecent] = useState<MobileToolId[]>([]);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const replacementInput = useRef<HTMLInputElement>(null);
   const addInput = useRef<HTMLInputElement>(null);
+  const overlayInput = useRef<HTMLInputElement>(null);
   const [replacement, setReplacement] = useState<{ projectId: string; mediaId: string; name: string; uses: number; accept: string } | null>(null);
   const fullProject = useMemo(() => {
     const current = useProjectStore.getState();
@@ -62,10 +80,9 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
     const editableIds = new Set(editable.ids);
     return ranges.filter(item => editableIds.has(item.id));
   }, [ranges, editable.ids]);
-  // Playback ticks inspect only this selection and publish only boundary changes.
   const canSplit = useTimelineStore(s => editableRanges.some(item => s.playheadPosition > item.startTime && s.playheadPosition < item.startTime + item.duration));
   const selectedTrackLocked = useMemo(() => {
-    const selectedIds = new Set(ids), lockedTracks = new Set(project.timeline.tracks.filter(t => t.locked).map(t => t.id));
+    const selectedIds = new Set(ids), lockedTracks = new Set(project.timeline.tracks.filter(item => item.locked).map(item => item.id));
     return ranges.some(item => selectedIds.has(item.id) && lockedTracks.has(item.trackId));
   }, [ids, project.timeline.tracks, ranges]);
   const blocked = busy || exporting || applyingEffect || playbackLocked || editable.blocked || selectedTrackLocked;
@@ -78,13 +95,11 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
     if (blocked || !ids.length) result.push("split", "trim", "delete", "duplicate");
     if (blocked || !resettable) result.push("reset-transform");
     if (!canSplit) result.push("split");
-    if (blocked || !oneMedia || !["video", "audio"].includes(media?.type ?? "")) result.push("speed", "reverse");
-    if (blocked || !oneMedia || media?.type !== "video") result.push("freeze", "cutout", "vertical");
-    if (blocked || !hasAudio) result.push("volume", "noise", "silence", "enhance");
-    if (blocked || !visual) result.push("animate");
-    if (blocked || !oneMedia || !visual) result.push("filters");
-    if (blocked || !oneMedia || !visual) result.push("crop");
-    if (blocked || !oneMedia || !media || project.timeline.tracks.some(t => t.locked && t.clips.some(c => c.mediaId === media.id))) result.push("replace");
+    if (blocked || !oneMedia || !["video", "audio"].includes(media?.type ?? "")) result.push("speed", "reverse", "freeze");
+    if (blocked || !oneMedia || media?.type !== "video") result.push("cutout", "vertical", "extract");
+    if (blocked || !hasAudio) result.push("volume", "fade", "noise", "silence", "enhance");
+    if (blocked || !visual) result.push("animate", "opacity", "transform", "crop", "adjust", "filters", "effects");
+    if (blocked || !oneMedia || !media || project.timeline.tracks.some(item => item.locked && item.clips.some(c => c.mediaId === media.id))) result.push("replace");
     return result;
   }, [blocked, ids.length, canSplit, oneMedia, media, hasAudio, visual, project.timeline.tracks, resettable]);
   let selectionTitle: string | undefined;
@@ -94,11 +109,65 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
     const text = fullProject.textClips?.find(item => item.id === selected.id)?.text;
     selectionTitle = `Clip ${siblings.findIndex(item => item.id === selected.id) + 1} of ${siblings.length} · ${media?.name ?? text ?? track?.name ?? "Graphic"}`;
   }
+  const clipLevel = !!selectionTitle && dismissedSelection !== selection;
+  const level = clipLevel ? "clip" : group ? "group" : "root";
+  const dockTools = clipLevel ? MOBILE_CLIP_TOOLS
+    : group ? (MOBILE_DOCK_GROUPS[group] ?? MOBILE_MAIN_TOOLS) : MOBILE_MAIN_TOOLS;
 
-  const onTool = (id: MobileToolId) => {
-    if (unavailable.includes(id)) return;
+  const guardReason = useCallback((id: MobileToolId): string => {
+    if (exporting) return translateNow("Wait for the export to finish");
+    if (selectedTrackLocked) return translateNow("This track is locked");
+    if (id === "split" && ids.length && !canSplit)
+      return translateNow("Move the playhead inside the clip to split it");
+    if (!ids.length) return translateNow("Select a clip on the timeline first");
+    if (["volume", "fade", "noise", "silence", "enhance"].includes(id))
+      return translateNow("This clip has no audio to adjust");
+    if (["cutout", "vertical", "extract"].includes(id))
+      return translateNow("This works on video clips");
+    if (id === "reset-transform") return translateNow("This clip is already in its default position");
+    return translateNow("That tool is not available for this clip");
+  }, [exporting, selectedTrackLocked, ids.length, canSplit]);
+
+  const openCaptions = useCallback(() => {
+    const workspace = useEditorWorkspaceStore.getState();
+    workspace.setSection("text"); workspace.setTextSource("captions"); workspace.setMobileCaptionsOpen(true);
+    onPanel("timeline");
+  }, [onPanel]);
+
+  /** Edit: select the main clip under the playhead, swapping the dock. */
+  const selectClipAtPlayhead = useCallback(() => {
+    const state = useProjectStore.getState();
+    const time = useTimelineStore.getState().playheadPosition;
+    const videoTracks = state.project.timeline.tracks.filter(item => item.type === "video" || item.type === "image");
+    for (const item of videoTracks) {
+      const found = item.clips.find(c => time >= c.startTime && time < c.startTime + c.duration)
+        ?? item.clips[0];
+      if (found) {
+        setDismissedSelection(null);
+        useUIStore.getState().select({ type: "clip", id: found.id, trackId: item.id });
+        return;
+      }
+    }
+    toast.info(translateNow("Add a clip first"));
+  }, []);
+
+  const onTool = useCallback((id: MobileToolId) => {
     if (id === "add") { addInput.current?.click(); return; }
-    if (id === "find" || id === "edit") { setToolsOpen(true); return; }
+    if (id === "add-overlay" || id === "overlay" && group === "overlay") { overlayInput.current?.click(); return; }
+    if (id === "find") { setToolsOpen(true); return; }
+    if (id === "edit") { selectClipAtPlayhead(); return; }
+    // One-tap sheet categories set their group underneath, so closing the
+    // sheet lands on the group's tools rather than the root dock.
+    if (id === "captions" && !clipLevel) { setGroup("captions"); openCaptions(); return; }
+    if ((id === "filters" || id === "adjust") && !clipLevel) setGroup("filters");
+    if (groupTools.has(id) && !clipLevel && group !== id) { setGroup(id); return; }
+    if (!ids.length && sheetForTool[id] && !["ratio","background","bg-color","bg-blur","bg-none","add-text","text","stickers","music","sfx","voiceover","tts","templates","graphics"].includes(id)) {
+      selectClipAtPlayhead();
+      const picked = useUIStore.getState().getSelectedClipIds()[0];
+      if (picked) { setSheetClipId(picked); setSheet(sheetForTool[id]!); return; }
+      return;
+    }
+    if (unavailable.includes(id)) { toast.info(guardReason(id)); return; }
     setRecent(previous => [id, ...previous.filter(item => item !== id)].slice(0, 4));
     if (id === "timeline" || id === "chat" || id === "inspector") { onPanel(id); return; }
     if (id === "reset-transform") {
@@ -106,32 +175,43 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
       if (useProjectStore.getState().project.id === project.id && currentIds.length === 1 && currentIds[0] === ids[0]) void resetClipTransform(currentIds[0]);
       return;
     }
-    if (id === "captions") {
-      const workspace = useEditorWorkspaceStore.getState();
-      workspace.setSection("text"); workspace.setTextSource("captions"); workspace.setMobileCaptionsOpen(true);
-      onPanel("timeline"); return;
+    if (id === "captions") { openCaptions(); return; }
+    if (id === "trim") { toast.info(translateNow("Drag the white handles at the clip edges to trim")); return; }
+    if (id === "reverse" && ids[0]) {
+      const current = useProjectStore.getState().getClip(ids[0]);
+      void editClipSpeed(project.id, ids[0], { reversed: !current?.reversed }, true);
+      return;
     }
+    if (id === "extract" && ids[0]) {
+      void useProjectStore.getState().separateAudio(ids[0]).then(result => {
+        if (result.success) toast.success(translateNow("Audio extracted to its own track"));
+        else toast.error(translateNow("Audio could not be extracted"), result.error?.message);
+      });
+      return;
+    }
+    const sheetId = sheetForTool[id];
+    if (sheetId) { setSheetClipId(ids[0] ?? null); setSheet(sheetId); return; }
     const asset = assetSections[id];
     if (asset) {
-      const workspace = useEditorWorkspaceStore.getState();
-      workspace.setSection(asset);
-      if (asset === "audio") workspace.setAudioSource(id === "sfx" ? "sfx" : id === "voiceover" ? "voiceover" : "music");
-      if (asset === "text") workspace.setTextSource("text");
+      useEditorWorkspaceStore.getState().setSection(asset);
       onPanel("media");
       return;
     }
-    const section = inspectorSections[id];
-    if (section && ids[0]) {
-      useInspectorNavigationStore.getState().requestSection(section, ids[0]);
-      onPanel("inspector");
-      return;
-    }
     if (id === "replace" && media) {
-      setReplacement({ projectId: project.id, mediaId: media.id, name: media.name, uses: project.timeline.tracks.flatMap(t => t.clips).filter(c => c.mediaId === media.id).length, accept: `${media.type}/*` });
+      setReplacement({ projectId: project.id, mediaId: media.id, name: media.name, uses: project.timeline.tracks.flatMap(item => item.clips).filter(c => c.mediaId === media.id).length, accept: `${media.type}/*` });
       return;
     }
     if (id === "split" || id === "delete" || id === "duplicate") void runEdit(id);
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clipLevel, group, unavailable, guardReason, ids, media, onPanel, openCaptions, project, selectClipAtPlayhead]);
+
+  // Header search button opens the all-tools sheet.
+  useEffect(() => {
+    const open = () => setToolsOpen(true);
+    window.addEventListener("videdits:find-tool", open);
+    return () => window.removeEventListener("videdits:find-tool", open);
+  }, []);
+
   const runEdit = async (operation: "split" | "delete" | "duplicate") => {
     const ui = useUIStore.getState(), timeline = useTimelineStore.getState();
     const currentIds = ui.getSelectedClipIds();
@@ -140,14 +220,14 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
     busyRef.current = true; setBusy(true); timeline.pause();
     try {
       const edited = await editTimelineSelection(currentIds, operation, timeline.playheadPosition);
-      if (edited && operation === "delete") useUIStore.getState().clearSelection();
+      if (edited && operation === "delete") { useUIStore.getState().clearSelection(); setSheet(null); }
     } catch (error) { toast.error(translateNow("Could not edit clips"), error instanceof Error ? error.message : translateNow("Try again.")); }
     finally { busyRef.current = false; setBusy(false); }
   };
   const replaceSource = async (file?: File) => {
     if (!file || !replacement || busyRef.current) return;
     const current = useProjectStore.getState();
-    if (current.project.id !== replacement.projectId || current.project.timeline.tracks.some(t => t.locked && t.clips.some(c => c.mediaId === replacement.mediaId))) return;
+    if (current.project.id !== replacement.projectId || current.project.timeline.tracks.some(item => item.locked && item.clips.some(c => c.mediaId === replacement.mediaId))) return;
     const ui = useUIStore.getState();
     if (ui.exportState.isExporting || ui.effectApplicationClipId !== null || useTimelineStore.getState().playbackLockedReason) return;
     busyRef.current = true; setBusy(true);
@@ -159,18 +239,50 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
     } catch (error) { toast.error(translateNow("Could not replace media"), error instanceof Error ? error.message : translateNow("Try again.")); }
     finally { busyRef.current = false; setBusy(false); }
   };
+  /** Overlay: picked media lands on a new track above, at the playhead. */
+  const importOverlay = async (files: File[]) => {
+    for (const file of files) {
+      const before = new Set(useProjectStore.getState().project.mediaLibrary.items.map(item => item.id));
+      const result = await useProjectStore.getState().importMedia(file);
+      if (!result.success) { toast.error(translateNow("Could not import {name}", { name: file.name }), result.error?.message); continue; }
+      const state = useProjectStore.getState();
+      const item = state.project.mediaLibrary.items.find(entry => !before.has(entry.id));
+      if (!item) continue;
+      const trackResult = await state.addTrack(item.type === "audio" ? "audio" : "video", 0);
+      const tracks = useProjectStore.getState().project.timeline.tracks;
+      const newTrack = tracks.find(entry => entry.type === (item.type === "audio" ? "audio" : "video")
+        && entry.clips.length === 0 && entry.id !== track?.id) ?? tracks[0];
+      const placed = await useProjectStore.getState().placeMediaClip(
+        item.id, trackResult.success ? newTrack?.id : undefined,
+        useTimelineStore.getState().playheadPosition);
+      if (placed.success) toast.success(translateNow("Overlay added at the playhead"));
+      else toast.error(translateNow("Overlay could not be placed"), placed.error?.message);
+    }
+  };
+  const onBack = () => {
+    if (sheet) { setSheet(null); return; }
+    if (clipLevel) { setDismissedSelection(selection); useUIStore.getState().clearSelection(); return; }
+    setGroup(null);
+  };
+  // Keep the inspector navigation request harmless if an old flow fires it.
+  void useInspectorNavigationStore;
+
   return <>
     <input ref={addInput} type="file" className="sr-only" tabIndex={-1} multiple accept="video/*,image/*,audio/*"
       aria-label={t("Add video, photo or audio")}
-      onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ""; if (files.length) { onPanel("timeline"); void importFilesToTimeline(files); } }}/>
-    <MobileToolDock selectionTitle={dismissedSelection === selection ? undefined : selectionTitle} onTool={onTool} unavailable={unavailable}
-      onBack={() => { setDismissedSelection(selection); onPanel("timeline"); }} onDone={() => { useUIStore.getState().clearSelection(); onPanel("timeline"); }}/>
-    <MobileToolsSheet open={toolsOpen} onOpenChange={setToolsOpen} onTool={onTool} unavailable={unavailable} recent={recent}/>
+      onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ""; if (files.length) { onPanel("timeline"); void importFilesToTimeline(files); } }} />
+    <input ref={overlayInput} type="file" className="sr-only" tabIndex={-1} multiple accept="video/*,image/*"
+      aria-label={t("Add overlay video or photo")}
+      onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ""; if (files.length) void importOverlay(files); }} />
+    <MobileToolDock tools={dockTools} level={level} selectionTitle={clipLevel ? selectionTitle : undefined}
+      onTool={onTool} onBack={onBack} unavailable={unavailable} />
+    {sheet && <MobileSheet sheet={sheet} clipId={sheetClipId ?? ids[0] ?? null} onClose={() => setSheet(null)} />}
+    <MobileToolsSheet open={toolsOpen} onOpenChange={setToolsOpen} onTool={onTool} unavailable={unavailable} recent={recent} />
     <Dialog open={replacement !== null} onOpenChange={open => { if (!open && !busyRef.current) setReplacement(null); }}>
       <DialogContent>
         <DialogTitle>{t("Replace source media")}</DialogTitle>
         <DialogDescription>{t("Every clip that uses")} {replacement?.name} {t("will use the new file (")}{replacement?.uses} {replacement?.uses === 1 ? t("clip") : t("clips")}).</DialogDescription>
-        <Input ref={replacementInput} aria-label={t("Replacement media file")} type="file" accept={replacement?.accept} className="hidden" onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; void replaceSource(file); }}/>
+        <Input ref={replacementInput} aria-label={t("Replacement media file")} type="file" accept={replacement?.accept} className="hidden" onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; void replaceSource(file); }} />
         <Button disabled={busy} onClick={() => replacementInput.current?.click()}>{busy ? t("Replacing…") : t("Choose replacement")}</Button>
       </DialogContent>
     </Dialog>

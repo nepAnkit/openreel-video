@@ -85,6 +85,15 @@ export function MobileExportSheet({ open, onOpenChange, settings, onSettingsChan
               {![30, 60].includes(settings.frameRate) && <ToggleGroupItem value={String(settings.frameRate)}>{settings.frameRate} fps</ToggleGroupItem>}
             </ToggleGroup>
           </div>
+          <div className="mobile-export-field"><span>{t("Quality")}</span>
+            <ToggleGroup type="single" value={String(settings.bitrate)} aria-label={t("Quality")} className="mobile-export-segmented" onValueChange={value => { if (value) onSettingsChange({ bitrate: Number(value) }); }}>
+              <ToggleGroupItem value="6000">{t("Smaller file")}</ToggleGroupItem>
+              <ToggleGroupItem value="12000">{t("Recommended")}</ToggleGroupItem>
+              <ToggleGroupItem value="24000">{t("Highest")}</ToggleGroupItem>
+              {![6000, 12000, 24000].includes(settings.bitrate) && <ToggleGroupItem value={String(settings.bitrate)}>{Math.round(settings.bitrate / 1000)} Mbps</ToggleGroupItem>}
+            </ToggleGroup>
+          </div>
+          <p className="mobile-export-note">{t("Estimated file size:")} ~{size}. {t("Export runs in this browser, so keep this tab open until it finishes. 1080p at 30 fps is the smoothest choice on most phones.")}</p>
           {error && <p role="alert" className="mobile-export-error">{error}</p>}
           {adjustment && <p role="alert" className="mobile-export-notice">{t("Browser safety limits:")} {adjustment.width}×{adjustment.height} · {adjustment.frameRate} fps.</p>}
           {nativeEncoderRequired && <div className="mobile-export-notice"><p>{t("ProRes, transparency and high bit depth require the desktop encoder.")}</p>{fallbackAcknowledged ? <p>{t("Will export H.264 without transparency.")}</p> : <Button variant="secondary" onClick={onAcknowledgeFallback}>{t("Use H.264 without transparency")}</Button>}</div>}

@@ -188,6 +188,11 @@ export function MobileProjectHome({ initialTab }: { initialTab?: "templates" | "
       <ScrollArea className="mobile-project-scroll">
         {tab === "projects" ? <div className="mobile-project-body">
           {searching && <Input autoFocus aria-label={t("Search drafts")} placeholder={t("Search projects")} value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setQuery(""); setSearching(false); } }}/>} 
+          <section className="mobile-home-hero" aria-label={t("VidEdits")}>
+            <span className="mobile-home-hero-kicker">VidEdits</span>
+            <strong>{t("Make your next video")}</strong>
+            <small>{t("Edit on your phone, right in the browser. Nothing to install.")}</small>
+          </section>
           <DropdownMenu>
             <DropdownMenuTrigger asChild><Button className="mobile-new-project" disabled={opening !== null}>
               <span className="mobile-new-icon"><MobileHomeIcon name="plus"/></span>
@@ -205,6 +210,13 @@ export function MobileProjectHome({ initialTab }: { initialTab?: "templates" | "
             <Button variant="ghost" disabled={opening !== null} className="is-ai" onClick={() => void openEditor("ai")}><span><MobileHomeIcon name="ai"/></span><strong>{t("AI edit")}</strong><small>{t("Describe it, we cut it")}</small></Button>
             <Button variant="ghost" onClick={() => setTab("templates")}><span><MobileHomeIcon name="templates"/></span><strong>{t("Templates")}</strong><small>{t("Swap in your clips")}</small></Button>
           </div>
+          <section className="mobile-home-formats" aria-label={t("Start with a format")}>
+            <h2>{t("Start with a format")}</h2>
+            <div>
+              {formats.map(format => <Button key={format.label} variant="ghost" disabled={opening !== null}
+                onClick={() => void startEmpty(format)}>{t(format.label)}</Button>)}
+            </div>
+          </section>
           <section className="mobile-project-drafts" aria-label={t("Drafts")}>
             <div className="mobile-project-section-title"><h2>{t("Drafts")}</h2><Button variant="ghost" onClick={() => setShowAll(!showAll)}>{showAll ? t("Show less") : t("See all")}</Button></div>
             {loading ? <p role="status">{t("Loading drafts…")}</p> : loadError ? <div role="alert"><p>{t("Drafts could not be loaded.")}</p><Button variant="ghost" onClick={() => { setLoading(true); setLoadAttempt(value => value + 1); }}>{t("Retry")}</Button></div> : !visible.length ? <p className="mobile-project-empty">{query ? t("No projects match your search.") : t("Your saved projects will appear here.")}</p> : <div className="mobile-project-grid">

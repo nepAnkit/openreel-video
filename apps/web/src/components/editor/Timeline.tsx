@@ -1027,7 +1027,18 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
     return trimQueue.current;
   }, []);
 
-  const visualOrderTracks = useMemo(() => tracks, [tracks]);
+  // Phone rows read top-down like a phone editor: main video first, then
+  // overlay, audio, text and graphics. Display order only; stored track
+  // order (and desktop) is untouched.
+  const visualOrderTracks = useMemo(() => {
+    if (!phone) return tracks;
+    const rank = (track: (typeof tracks)[number]) =>
+      track.type === "video" || track.type === "image"
+        ? (track.clips.length ? 0 : 1)
+        : track.type === "audio" ? 2
+        : track.type === "text" ? 3 : 4;
+    return [...tracks].sort((a, b) => rank(a) - rank(b));
+  }, [tracks, phone]);
   // Keep each stored row height intact; its last two pixels form the authored
   // boundary between visual and audio sections in both synchronized columns.
   const audioDividerTrackIds = useMemo(() => new Set(tracks.filter((track, index) => track.type !== "audio" && tracks[index + 1]?.type === "audio").map(track => track.id)), [tracks]);
