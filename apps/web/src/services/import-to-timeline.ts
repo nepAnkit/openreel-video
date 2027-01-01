@@ -11,6 +11,11 @@ export async function importFilesToTimeline(files: File[]): Promise<number> {
   let placed = 0;
   for (const file of files) {
     if (useProjectStore.getState().project.id !== projectId) break;
+    if (file.size === 0) {
+      toast.error(translateNow("Could not import {name}", { name: file.name }), translateNow("The file is empty."));
+      continue;
+    }
+    try {
     const before = new Set(
       useProjectStore.getState().project.mediaLibrary.items.map((item) => item.id),
     );
@@ -37,10 +42,27 @@ export async function importFilesToTimeline(files: File[]): Promise<number> {
           : { width: 1920, height: 1080 };
       await state.updateSettings(format);
     }
-    await useProjectStore
+    const placement = await useProjectStore
       .getState()
       .placeMediaClip(item.id, undefined, useProjectStore.getState().project.timeline.duration);
+    if (!placement.success) {
+      // Imported to the library but not on the timeline: say so instead of
+      // silently counting it as placed (phone users have no library step).
+      toast.error(
+        translateNow("Could not add {name} to the timeline", { name: file.name }),
+        placement.error?.message,
+      );
+      continue;
+    }
     placed += 1;
+    } catch (error) {
+      // One bad file (corrupt, unsupported codec, storage full) must not
+      // abort the rest of a multi-pick or vanish as an unhandled rejection.
+      toast.error(
+        translateNow("Could not import {name}", { name: file.name }),
+        error instanceof Error ? error.message : undefined,
+      );
+    }
   }
   return placed;
 }
