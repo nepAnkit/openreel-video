@@ -80,7 +80,7 @@ describe("mobile editing tools", () => {
     useUIStore.getState().select({ type: "text-clip", id: title!.id, trackId: "titles" });
     useProjectStore.getState().actionHistory.clear();
     render(<MobileEditorTools onPanel={vi.fn()}/>);
-    expect(screen.getByRole("button", { name: "Trim" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Precut" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(useProjectStore.getState().getTextClip(title!.id)).toBeUndefined());
     await act(async () => { expect((await useProjectStore.getState().undo()).success).toBe(true); });
@@ -93,7 +93,7 @@ describe("mobile dock levels and sheets", () => {
   it("shows the root dock in order and swaps to clip tools on selection", () => {
     render(<MobileEditorTools onPanel={vi.fn()}/>);
     const root = screen.getAllByRole("button").map(button => button.textContent);
-    expect(root.slice(0, 5)).toEqual(["Add", "Text", "Music", "Look", "More"]);
+    expect(root.slice(0, 7)).toEqual(["Canvas", "Audio", "Sticker", "Text", "Effect", "Filter", "PIP"]);
     act(() => selectVideo());
     expect(screen.getByRole("button", { name: "Split" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Back to main tools" })).toBeInTheDocument();

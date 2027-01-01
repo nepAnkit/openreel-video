@@ -556,11 +556,11 @@ export const EditorInterface: React.FC = () => {
         // sheet while the dock stays put.
         gridTemplateRows: phone
           ? compactPanel === "timeline"
-            ? "minmax(0, 1fr) minmax(236px, 33dvh) auto"
-            : "minmax(0, 1fr) minmax(0, 52dvh) auto"
+            ? "minmax(0, 1fr) auto minmax(236px, 33dvh)"
+            : "minmax(0, 1fr) auto minmax(0, 52dvh)"
           : compactPanel === "media" ? "minmax(180px, 40%) 48px minmax(0, 1fr)" : "minmax(220px, 48%) minmax(0, 1fr)",
         gridTemplateAreas: phone
-          ? `'stage' '${compactPanel === "chat" ? "timeline" : compactPanel}' 'tools'`
+          ? `'stage' 'tools' '${compactPanel === "chat" ? "timeline" : compactPanel}'`
           : compactPanel === "media" ? "'stage' 'rail' 'media'" : `'stage' '${compactPanel}'`,
       }
     : {

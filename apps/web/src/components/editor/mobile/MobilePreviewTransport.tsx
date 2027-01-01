@@ -18,7 +18,8 @@ export function MobilePreviewTransport({position, duration, playing, lockedReaso
     {scrubber && <div className="mobile-preview-scrubber">{scrubber}</div>}
     <div className="mobile-preview-transport">
     <div className="mobile-preview-actions is-left">
-      <Button variant="ghost" size="icon" aria-label={t("Full Screen")} onClick={onFullscreen}><MobileEditorIcon name="fullscreen" size={20}/></Button>
+      <Button variant="ghost" size="icon" aria-label={t("Undo")} onClick={() => void useProjectStore.getState().undo()}><MobileEditorIcon name="undo" size={20}/></Button>
+      <Button variant="ghost" size="icon" aria-label={t("Redo")} onClick={() => void useProjectStore.getState().redo()}><MobileEditorIcon name="redo" size={20}/></Button>
     </div>
     <div className="mobile-preview-center">
       <Button className="mobile-preview-play" aria-label={lockedReason ?? (playing ? t("Pause") : t("Play"))} disabled={Boolean(lockedReason)} onClick={onTogglePlayback}>{lockedReason ? <LoaderCircle className="animate-spin"/> : playing ? <Pause fill="currentColor"/> : <MobileEditorIcon name="play" size={18}/>}</Button>
@@ -27,8 +28,8 @@ export function MobilePreviewTransport({position, duration, playing, lockedReaso
       </Popover>
     </div>
     <div className="mobile-preview-actions is-right">
-      <Button variant="ghost" size="icon" aria-label={t("Undo")} onClick={() => void useProjectStore.getState().undo()}><MobileEditorIcon name="undo" size={20}/></Button>
-      <Button variant="ghost" size="icon" aria-label={t("Redo")} onClick={() => void useProjectStore.getState().redo()}><MobileEditorIcon name="redo" size={20}/></Button>
+      <Button variant="ghost" size="icon" aria-label={t("Add keyframe")} onClick={() => window.dispatchEvent(new Event("videdits:open-inspector"))}><MobileEditorIcon name="keyframe" size={20}/></Button>
+      <Button variant="ghost" size="icon" aria-label={t("Full Screen")} onClick={onFullscreen}><MobileEditorIcon name="fullscreen" size={20}/></Button>
     </div>
     </div>
   </div>;

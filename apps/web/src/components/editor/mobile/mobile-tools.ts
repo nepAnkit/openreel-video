@@ -26,11 +26,17 @@ const tool = (id: MobileToolId, label: string, icon: MobileEditorIconName, extra
  * real group, sheet or action; nothing here is decorative.
  */
 export const MOBILE_MAIN_TOOLS: readonly MobileTool[] = [
+  tool("ratio", "Canvas", "ratio", { keywords: "canvas size ratio 9:16 16:9" }),
+  tool("audio", "Audio", "audio", { keywords: "music sound song voice" }),
+  tool("stickers", "Sticker", "sticker", { keywords: "sticker emoji graphic" }),
+  tool("text", "Text", "text", { keywords: "title words captions" }),
+  tool("effects", "Effect", "effects", { keywords: "effects transitions animation" }),
+  tool("filters", "Filter", "filters", { keywords: "filters looks colour color adjust" }),
+  tool("overlay", "PIP", "image", { keywords: "pip overlay picture in picture" }),
+  tool("background", "Background", "background", { keywords: "background colour blur" }),
+  tool("captions", "Captions", "captions", { keywords: "auto captions subtitles" }),
   tool("add", "Add", "plus", { keywords: "import video photo gallery" }),
-  tool("text", "Text", "text", { keywords: "title words" }),
-  tool("music", "Music", "audio", { keywords: "music sound song" }),
-  tool("filters", "Look", "sparkle", { keywords: "filters looks colour color" }),
-  tool("find", "More", "tmpl", { keywords: "search all tools effects captions stickers" }),
+  tool("find", "More", "tmpl", { keywords: "search all tools" }),
 ];
 
 /** Group levels shown in the dock after tapping a root category. */
@@ -79,12 +85,23 @@ export const MOBILE_DOCK_GROUPS: Partial<Record<MobileToolId, readonly MobileToo
  * instead of vanishing.
  */
 export const MOBILE_CLIP_TOOLS: readonly MobileTool[] = [
-  tool("trim", "Trim", "trim"),
+  tool("filters", "Filter", "filters"),
+  tool("overlay", "PIP", "image"),
+  tool("trim", "Precut", "trim", { keywords: "trim precut shorten ends" }),
   tool("split", "Split", "split"),
-  tool("text", "Text", "text"),
-  tool("music", "Music", "audio"),
-  tool("speed", "Speed", "speed"),
   tool("delete", "Delete", "del", { danger: true }),
+  tool("volume", "Volume", "volume"),
+  tool("background", "Background", "background"),
+  tool("speed", "Speed", "speed"),
+  tool("animate", "Animation", "animate"),
+  tool("text", "Text", "text"),
+  tool("crop", "Crop", "crop"),
+  tool("duplicate", "Duplicate", "dup"),
+  tool("reverse", "Reverse", "reverse"),
+  tool("freeze", "Freeze", "freeze"),
+  tool("fade", "Fade", "sfx"),
+  tool("extract", "Extract", "extract"),
+  tool("replace", "Replace", "replace"),
   tool("find", "More", "tmpl"),
 ];
 
@@ -129,5 +146,5 @@ export const MOBILE_TOOL_GROUPS: readonly { title: string; items: readonly Mobil
 ];
 
 export const MOBILE_QUICK_TOOLS = [
-  MOBILE_CLIP_TOOLS[1], MOBILE_MAIN_TOOLS[1], MOBILE_CLIP_TOOLS[4], MOBILE_TOOL_GROUPS[2].items[0],
+  MOBILE_CLIP_TOOLS[3], MOBILE_MAIN_TOOLS[3], MOBILE_CLIP_TOOLS[7], MOBILE_TOOL_GROUPS[2].items[0],
 ] as const;

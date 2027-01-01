@@ -107,3 +107,26 @@
   background: #2f7de1; color: #fff; font-size: 20px;
 }
 .editor-phone [data-phone-timeline] .mobile-timeline-add { display: none; }
+
+/* Reference timeline: red + pinned left of the thumbnail strip, centre
+   playhead, purple audio waveform lanes. */
+.editor-phone [data-phone-timeline] { background: #17181c; }
+.editor-phone [data-phone-timeline] .workspace-timeline-content,
+.editor-phone [data-phone-timeline] [data-testid="timeline-tracks-scroll"],
+.editor-phone [data-phone-timeline] .workspace-timeline-ruler-row,
+.editor-phone [data-phone-timeline] .workspace-timeline-ruler-row > div,
+.editor-phone [data-phone-timeline] [data-timeline-ruler] { background: #17181c; }
+.editor-phone [data-phone-timeline] .mobile-timeline-add {
+  display: grid; place-items: center;
+  top: 52px; bottom: auto; left: 10px; right: auto;
+  width: 44px; min-width: 44px; height: 44px; min-height: 44px;
+  border-radius: 12px; background: #e5484d; color: #fff; z-index: 60;
+  box-shadow: 0 2px 10px #0009;
+}
+.editor-phone [data-phone-track="audio"] [data-timeline-clip] {
+  background: repeating-linear-gradient(90deg, #7c5cd6 0 3px, #5a3fa0 3px 6px) !important;
+  border-color: #8b6fe0; border-radius: 6px;
+}
+.editor-phone [data-phone-track="text"] [data-timeline-clip] { background: #5a3fa0 !important; border-color: #7a5cc4; }
+.mobile-timeline-playhead { width: 2px; }
+.mobile-timeline-playhead > span { width: 10px; height: 10px; left: -4px; top: -4px; }

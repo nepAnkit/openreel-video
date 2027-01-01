@@ -26,6 +26,7 @@ export function MobileEditorHeader({onAI, onExport, menu, exportControl, exportL
   };
   return <div className="mobile-editor-topbar" data-platform={android ? "android" : "ios"}>
     <Button variant="ghost" size="icon" className="mobile-editor-icon-button" aria-label={android ? t("Close project") : t("Back to projects")} disabled={leaving} onClick={() => void back()}><MobileEditorIcon name={android ? "close" : "back"}/></Button>
+    <Button variant="ghost" size="icon" className="mobile-editor-icon-button" aria-label={t("Find a tool")} onClick={() => window.dispatchEvent(new Event("videdits:find-tool"))}><MobileEditorIcon name="search"/></Button>
     <div className="mobile-editor-title">
       <ProjectSwitcher menuContent={menu} trigger={<Button variant="ghost" aria-label={t("Project menu")} className="mobile-editor-title-button"><strong>{project.name}</strong><span><WorkspaceSaveStatus/></span></Button>}/>
     </div>

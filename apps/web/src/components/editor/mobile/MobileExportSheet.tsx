@@ -85,6 +85,11 @@ export function MobileExportSheet({ open, onOpenChange, settings, onSettingsChan
               {![30, 60].includes(settings.frameRate) && <ToggleGroupItem value={String(settings.frameRate)}>{settings.frameRate} fps</ToggleGroupItem>}
             </ToggleGroup>
           </div>
+          <div className="mobile-export-field"><span>{t("Format")}</span>
+            <ToggleGroup type="single" value="mp4" aria-label={t("Format")} className="mobile-export-segmented">
+              <ToggleGroupItem value="mp4">MP4</ToggleGroupItem>
+            </ToggleGroup>
+          </div>
           <div className="mobile-export-field"><span>{t("Quality")}</span>
             <ToggleGroup type="single" value={String(settings.bitrate)} aria-label={t("Quality")} className="mobile-export-segmented" onValueChange={value => { if (value) onSettingsChange({ bitrate: Number(value) }); }}>
               <ToggleGroupItem value="6000">{t("Smaller file")}</ToggleGroupItem>

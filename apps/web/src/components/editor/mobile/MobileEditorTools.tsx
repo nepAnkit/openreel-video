@@ -208,8 +208,10 @@ export function MobileEditorTools({ onPanel }: { onPanel: (panel: CompactPanel) 
   // Header search button opens the all-tools sheet.
   useEffect(() => {
     const open = () => setToolsOpen(true);
+    const inspector = () => onPanel("inspector");
     window.addEventListener("videdits:find-tool", open);
-    return () => window.removeEventListener("videdits:find-tool", open);
+    window.addEventListener("videdits:open-inspector", inspector);
+    return () => { window.removeEventListener("videdits:find-tool", open); window.removeEventListener("videdits:open-inspector", inspector); };
   }, []);
 
   const runEdit = async (operation: "split" | "delete" | "duplicate") => {

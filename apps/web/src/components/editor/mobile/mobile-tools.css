@@ -132,3 +132,36 @@
 .mobile-tool-dock.is-clip .mobile-tool-icon { width: 44px; height: 40px; }
 .mobile-tool-dock.is-clip .mobile-dock-back { flex-basis: 36px; }
 .mobile-tool-dock.is-clip .mobile-tool-label { font-size: 12px; }
+
+/* Reference-style phone UI (clean-room): dark, slim bars, scrolling labelled
+   tool row above the timeline strip, red add button, purple audio lanes. */
+.mobile-editor-header { height: calc(50px + env(safe-area-inset-top, 0px)); background: #17181c; }
+.mobile-editor-topbar { height: 50px; padding: 0 14px 0 6px; gap: 2px; }
+.mobile-editor-topbar .mobile-editor-icon-button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; background: transparent; }
+.mobile-editor-title-button > strong { font-size: 14px; font-weight: 500; color: #c9ccd4; }
+.mobile-editor-title-button > span { display: none; }
+.mobile-editor-topbar .mobile-editor-export, .mobile-editor-topbar .mobile-native-export button {
+  height: 44px; min-height: 44px; padding: 0 4px; border-radius: 0;
+  background: transparent; color: #fff; font-size: 16px; font-weight: 600;
+}
+.mobile-preview-transport { height: 46px; background: #17181c; padding: 0 10px; }
+.mobile-preview-transport .mobile-preview-play { width: 44px; min-width: 44px; height: 44px; min-height: 44px; background: transparent; color: #fff; }
+.mobile-preview-transport .mobile-preview-actions button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; background: transparent; color: #e8e9ec; }
+.mobile-preview-transport .mobile-preview-time { display: none; }
+.mobile-tool-dock, .editor-phone[data-platform="android"] .mobile-tool-dock {
+  height: calc(64px + env(safe-area-inset-bottom, 0px));
+  background: #17181c; border-top: 0;
+}
+.mobile-tool-dock .mobile-tool-row { padding: 0 4px; gap: 0; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; }
+.mobile-tool-dock .mobile-tool-button { flex: 0 0 62px; min-width: 62px; gap: 3px; padding: 8px 0 6px; border-radius: 10px; color: #d7d9df; }
+.mobile-tool-dock .mobile-tool-icon, .editor-phone[data-platform="android"] .mobile-tool-icon {
+  width: auto; height: 26px; border-radius: 0; background: transparent;
+}
+.mobile-tool-dock .mobile-tool-icon svg { width: 23px; height: 23px; }
+.mobile-tool-dock .mobile-tool-label, .editor-phone[data-platform="android"] .mobile-tool-label { font-size: 11px; font-weight: 500; }
+.mobile-tool-dock .mobile-tool-button:first-child .mobile-tool-icon { background: transparent; color: inherit; }
+.mobile-tool-dock .mobile-tool-button.is-danger { color: #f27b7f; }
+.mobile-tool-dock .mobile-tool-button.is-danger .mobile-tool-icon { background: transparent; }
+.mobile-tool-dock .mobile-dock-back { flex-basis: 36px; height: 52px; border-radius: 10px; background: #26282e; }
+.mobile-tool-dock.is-clip .mobile-tool-button { flex: 0 0 62px; min-width: 62px; }
+.mobile-tool-dock.is-clip .mobile-tool-icon { width: auto; height: 26px; }
