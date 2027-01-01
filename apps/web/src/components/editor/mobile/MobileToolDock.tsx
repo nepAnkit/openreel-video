@@ -21,7 +21,7 @@ export function MobileToolDock({ tools, level, selectionTitle, onTool, onBack, u
   return <div className={`mobile-tool-dock is-${level}`}>
     {level !== "root" && <button type="button" className="mobile-dock-back"
       aria-label={level === "clip" ? t("Back to main tools") : t("Back")}
-      onClick={onBack}><MobileEditorIcon name="back" /></button>}
+      onClick={onBack}><MobileEditorIcon name="check" /></button>}
     <nav aria-label={level === "clip" ? t("Selected clip tools") : t("Editor workspace")}
       className={`mobile-tool-row ${spread ? "is-spread" : ""}`}>
       {tools.map(tool => <button type="button" key={`${tool.id}-${tool.label}`}

@@ -134,3 +134,37 @@
 /* Empty hint lanes stay compact so audio and text rows fit on screen. */
 .editor-phone [data-phone-track="audio"]:not(:has([data-timeline-clip])),
 .editor-phone [data-phone-track="text"]:not(:has([data-timeline-clip])) { height: 36px !important; }
+
+/* Exact reference timeline: flat chrome, red + left of a ~44px thumbnail
+   strip, ruler under the strip, no empty-lane hint rows. */
+.editor-phone [data-phone-timeline],
+.editor-phone [data-phone-timeline] .workspace-timeline-content,
+.editor-phone [data-phone-timeline] [data-testid="timeline-tracks-scroll"],
+.editor-phone [data-phone-timeline] .workspace-timeline-ruler-row,
+.editor-phone [data-phone-timeline] .workspace-timeline-ruler-row > div,
+.editor-phone [data-phone-timeline] [data-timeline-ruler] { background: #1c1c1e; }
+.editor-phone [data-phone-timeline] .mobile-timeline-add {
+  top: 30px; left: 12px; width: 38px; min-width: 38px; height: 38px; min-height: 38px;
+  border-radius: 10px; background: #f43f4e; color: #fff; box-shadow: none;
+}
+.editor-phone [data-phone-track] [data-timeline-clip] { border-radius: 4px !important; }
+.editor-phone [data-phone-track] [data-timeline-clip][aria-pressed="true"] { border: 1.5px solid #fff !important; }
+.editor-phone [data-phone-track] .mobile-clip-duration { display: none !important; }
+.editor-phone [data-phone-track="audio"]:not(:has([data-timeline-clip])),
+.editor-phone [data-phone-track="text"]:not(:has([data-timeline-clip])) { height: 0 !important; overflow: hidden; }
+.editor-phone [data-phone-track="audio"]:not(:has([data-timeline-clip]))::before,
+.editor-phone [data-phone-track="text"]:not(:has([data-timeline-clip]))::before { content: none; }
+.editor-phone [data-phone-track="audio"] [data-timeline-clip] {
+  background: repeating-linear-gradient(90deg, #9b7ede 0 2px, #7a5cc4 2px 5px) !important;
+  border-color: #8b6fe0; border-radius: 4px;
+}
+.mobile-timeline-playhead { width: 2px; background: #fff; }
+.mobile-timeline-playhead > span { display: none; }
+.editor-phone [data-phone-timeline] .workspace-timeline-content { display: flex; flex-direction: column; }
+.editor-phone [data-phone-timeline] .workspace-timeline-ruler-row { order: 2; height: 26px; }
+.editor-phone [data-phone-timeline] .workspace-timeline-content > div:nth-child(2) { order: 1; }
+.editor-phone [data-phone-timeline] .mobile-timeline-add { top: 8px; }
+.editor-phone [data-phone-track] [data-clip-kind="audio"] {
+  background: repeating-linear-gradient(90deg, #9b7ede 0 2px, #7a5cc4 2px 5px) !important;
+  border-color: #8b6fe0 !important;
+}

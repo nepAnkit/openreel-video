@@ -102,7 +102,7 @@ export function MobileExportSheet({ open, onOpenChange, settings, onSettingsChan
           {error && <p role="alert" className="mobile-export-error">{error}</p>}
           {adjustment && <p role="alert" className="mobile-export-notice">{t("Browser safety limits:")} {adjustment.width}×{adjustment.height} · {adjustment.frameRate} fps.</p>}
           {nativeEncoderRequired && <div className="mobile-export-notice"><p>{t("ProRes, transparency and high bit depth require the desktop encoder.")}</p>{fallbackAcknowledged ? <p>{t("Will export H.264 without transparency.")}</p> : <Button variant="secondary" onClick={onAcknowledgeFallback}>{t("Use H.264 without transparency")}</Button>}</div>}
-          <Button className="mobile-export-primary" disabled={disabled} onClick={onExport}>{checking ? t("Checking encoder…") : delivery === "file" ? t("Choose a file location") : t("Save to device")}</Button>
+          <Button className="mobile-export-primary" disabled={disabled} onClick={onExport}>{checking ? t("Checking encoder…") : delivery === "file" ? t("Choose a file location") : t("Export")}</Button>
           {onAddToQueue && <Button variant="secondary" className="mobile-export-queue" disabled={disabled} onClick={onAddToQueue}>{t("Add to queue")}</Button>}
           <div className="mobile-export-share"><span>{t("Share to")}</span><div>
             {shares.map(share => <Popover key={share.label}><PopoverTrigger asChild><Button variant="ghost" className="mobile-export-share-target" aria-label={t("Export for {label}", { label: share.label })}><span>{share.glyph}</span><span>{t(share.label)}</span></Button></PopoverTrigger>

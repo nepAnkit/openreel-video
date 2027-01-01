@@ -43,10 +43,13 @@ export const MOBILE_MAIN_TOOLS: readonly MobileTool[] = [
 export const MOBILE_DOCK_GROUPS: Partial<Record<MobileToolId, readonly MobileTool[]>> = {
   audio: [
     tool("music", "Music", "audio", { keywords: "library soundtrack" }),
-    tool("sfx", "Sound FX", "sfx", { keywords: "sound effects library" }),
+    tool("sfx", "Effects", "sfx", { keywords: "sound effects library" }),
     tool("voiceover", "Record", "mic", { keywords: "voiceover microphone narration" }),
-    tool("tts", "Text to speech", "sparkle", { keywords: "tts voice" }),
-    tool("extract", "Extract audio", "extract", { keywords: "separate audio from clip" }),
+    tool("tts", "AI Speech", "sparkle", { keywords: "tts voice text to speech" }),
+    tool("edit", "Edit", "trim", { keywords: "edit audio clip" }),
+    tool("volume", "Volume", "volume"),
+    tool("speed", "Speed", "speed"),
+    tool("extract", "Extract", "extract", { keywords: "separate audio from clip" }),
   ],
   text: [
     tool("add-text", "Add text", "text"),

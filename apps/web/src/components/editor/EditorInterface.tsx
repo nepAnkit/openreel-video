@@ -556,7 +556,7 @@ export const EditorInterface: React.FC = () => {
         // sheet while the dock stays put.
         gridTemplateRows: phone
           ? compactPanel === "timeline"
-            ? "minmax(0, 1fr) auto minmax(236px, 33dvh)"
+            ? "minmax(0, 1fr) auto minmax(158px, 21dvh)"
             : "minmax(0, 1fr) auto minmax(0, 52dvh)"
           : compactPanel === "media" ? "minmax(180px, 40%) 48px minmax(0, 1fr)" : "minmax(220px, 48%) minmax(0, 1fr)",
         gridTemplateAreas: phone

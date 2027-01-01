@@ -50,3 +50,34 @@
 }
 @media (max-height:500px) { .mobile-editor-sheet.mobile-export-sheet { --mobile-sheet-top: 52px; } }
 .mobile-export-note { margin: 0; color: #a1a4ac; font-size: 12.5px; line-height: 1.5; }
+
+/* Exact reference export panel: dark sheet, white EXPORT pill, plain
+   label/value rows with chevrons. */
+.mobile-editor-sheet.mobile-export-sheet { background: #232326; border-radius: 16px 16px 0 0; }
+.mobile-export-sheet .mobile-sheet-grabber { display: none; }
+.mobile-export-sheet .mobile-sheet-heading { justify-content: flex-end; padding: 14px 16px 6px; }
+.mobile-export-sheet .mobile-sheet-heading > h2 { display: none; }
+.mobile-export-content { gap: 4px; padding: 0 20px 22px; }
+.mobile-export-summary { display: none; }
+.mobile-export-field { flex-direction: row; align-items: center; justify-content: space-between; min-height: 48px; gap: 12px; }
+.mobile-export-field > span { font-size: 14px; color: #9c9ca3; }
+.mobile-export-segmented, .mobile-export-sheet[data-platform="android"] .mobile-export-segmented {
+  width: auto; height: 40px; padding: 0; gap: 2px; border: 0; border-radius: 0; background: transparent;
+}
+.mobile-export-segmented > button, .mobile-export-sheet[data-platform="android"] .mobile-export-segmented > button {
+  flex: 0 0 auto; height: 40px; min-height: 40px; padding: 0 7px; border: 0 !important; border-radius: 8px;
+  background: transparent; color: #6d6d74; font-size: 14px; font-weight: 500;
+}
+.mobile-export-segmented > button[data-state="on"], .mobile-export-sheet[data-platform="android"] .mobile-export-segmented > button[data-state="on"] {
+  background: transparent; color: #fff; font-weight: 700;
+}
+.mobile-export-segmented > button[data-state="on"]::after { content: ' ›'; color: #9c9ca3; }
+.mobile-export-sheet[data-platform="android"] .mobile-export-segmented > button[data-state="on"]::before { content: none; }
+.mobile-export-note { border-top: 1px solid #3a3a3e; padding-top: 14px; font-size: 13px; }
+.mobile-export-sheet .mobile-export-primary, .mobile-export-sheet[data-platform="android"] .mobile-export-primary {
+  height: 52px; min-height: 52px; border-radius: 12px; background: #fff; color: #111;
+  font-size: 16px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+}
+.mobile-export-share { display: none; }
+.mobile-export-sheet .mobile-export-options { display: none; }
+.mobile-export-sheet .mobile-sheet-heading > button { color: #f2f2f4; }

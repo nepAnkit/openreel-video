@@ -165,3 +165,52 @@
 .mobile-tool-dock .mobile-dock-back { flex-basis: 36px; height: 52px; border-radius: 10px; background: #26282e; }
 .mobile-tool-dock.is-clip .mobile-tool-button { flex: 0 0 62px; min-width: 62px; }
 .mobile-tool-dock.is-clip .mobile-tool-icon { width: auto; height: 26px; }
+
+/* Exact reference layout (clean-room): measured from Ankit's reference
+   video at 390px. Flat #1c1c1e chrome, plain-text Export, preview inset
+   with side margins, slim transport, 60px tool cells, grey 10px labels. */
+.editor-phone, .editor-phone .editor-stage, .editor-phone .editor-workspace { background: #1c1c1e; }
+.mobile-editor-header { height: calc(56px + env(safe-area-inset-top, 0px)); background: #1c1c1e; }
+.mobile-editor-topbar { height: 56px; padding: 0 16px 0 8px; gap: 4px; }
+.mobile-editor-topbar .mobile-editor-icon-button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; background: transparent; color: #f2f2f4; }
+.mobile-editor-topbar .mobile-editor-icon-button svg { width: 24px; height: 24px; }
+.mobile-editor-title { display: none; }
+.mobile-editor-topbar .mobile-editor-export, .mobile-editor-topbar .mobile-native-export button {
+  margin-left: auto; height: 44px; min-height: 44px; padding: 0 2px; border-radius: 0;
+  background: transparent; color: #f2f2f4; font-size: 15px; font-weight: 500;
+}
+.editor-phone [data-tour="preview"] > .workspace-preview-area { background: #1c1c1e; padding: 6px 34px 0; }
+.editor-phone .workspace-preview-frame { border-radius: 0; }
+.mobile-preview-transport-wrap { background: #1c1c1e; }
+.mobile-preview-transport { height: 44px; padding: 0 14px; background: #1c1c1e; }
+.mobile-preview-transport .mobile-preview-actions button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; background: transparent; color: #d8d8dc; }
+.mobile-preview-transport .mobile-preview-actions svg { width: 20px; height: 20px; }
+.mobile-preview-transport .mobile-preview-play { width: 44px; min-width: 44px; height: 44px; min-height: 44px; background: transparent; color: #fff; }
+.mobile-preview-transport .mobile-preview-play svg { width: 19px; height: 19px; }
+.mobile-preview-transport .mobile-preview-time { display: none; }
+.mobile-tool-dock, .editor-phone[data-platform="android"] .mobile-tool-dock {
+  height: calc(58px + env(safe-area-inset-bottom, 0px));
+  background: #1c1c1e; border-top: 0;
+}
+.mobile-tool-dock .mobile-tool-row { padding: 0 2px; gap: 0; }
+.mobile-tool-dock .mobile-tool-button, .mobile-tool-dock.is-clip .mobile-tool-button {
+  flex: 0 0 60px; min-width: 60px; gap: 4px; padding: 7px 0 5px; border-radius: 8px; color: #e6e6ea;
+}
+.mobile-tool-dock .mobile-tool-icon, .editor-phone[data-platform="android"] .mobile-tool-icon {
+  width: auto; height: 24px; border-radius: 0; background: transparent;
+}
+.mobile-tool-dock .mobile-tool-icon svg { width: 22px; height: 22px; }
+.mobile-tool-dock .mobile-tool-label, .editor-phone[data-platform="android"] .mobile-tool-label {
+  font-size: 10px; font-weight: 400; color: #9c9ca3;
+}
+.mobile-tool-dock .mobile-tool-button.is-danger, .mobile-tool-dock .mobile-tool-button.is-danger .mobile-tool-label { color: #e6e6ea; }
+.mobile-tool-dock .mobile-tool-button.is-unavailable { color: #55555c; }
+.mobile-tool-dock .mobile-tool-button.is-unavailable .mobile-tool-label { color: #55555c; }
+.mobile-tool-dock { position: relative; }
+.mobile-tool-dock .mobile-dock-back {
+  position: absolute; right: 10px; top: -44px; flex: none; width: 44px; height: 44px;
+  border: 0; border-radius: 50%; background: transparent; color: #fff; z-index: 5;
+}
+.mobile-tool-dock .mobile-tool-row.is-spread .mobile-tool-button { flex: 0 0 60px; min-width: 60px; }
+.editor-phone [data-tour="preview"] > .workspace-preview-area { padding: 22px 54px 0; }
+.mobile-preview-scrubber { display: none; }
